@@ -1,0 +1,13 @@
+{
+  "name": "NutriLabel",
+  "displayName": "NutriLabel",
+  "expo": {
+    "name": "NutriLabel",
+    "slug": "nutrilabel",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "com.nutrilabel.app"
+    }
+  }
+}
