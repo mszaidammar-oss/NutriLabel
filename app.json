@@ -6,6 +6,11 @@
     "orientation": "portrait",
     "android": {
       "package": "com.nutrilabel.app"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "27f533df-7cf6-44d2-b26e-b854d7ed7055"
+      }
     }
   }
 }
