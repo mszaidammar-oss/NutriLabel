@@ -66,7 +66,7 @@ export default function App() {
       if (Platform.Version >= 31) {
         const permission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT, {
           title: 'السماح بالاتصال بالبلوتوث',
-          message: 'يحتاج NutriLabel إلى إذن البلوتوث لعرض الطابعة المقترنة والاتصال بها.',
+          message: 'يحتاج CALORIES GRAM إلى إذن البلوتوث لعرض الطابعة المقترنة والاتصال بها.',
           buttonPositive: 'سماح',
           buttonNegative: 'رفض'
         });
@@ -163,7 +163,7 @@ export default function App() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.header}>
-        <Text style={styles.brand}>NutriLabel</Text>
+        <Text style={styles.brand}>CALORIES GRAM</Text>
         <Text style={styles.subtitle}>ملصقاتك الغذائية… جاهزة للطباعة</Text>
       </View>
 
@@ -277,7 +277,7 @@ export default function App() {
       <Pressable style={[styles.printButton, (!ready || busy) && styles.disabled]} onPress={print} disabled={!ready || busy}>
         {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.printText}>طباعة الملصق</Text>}
       </Pressable>
-      <Text style={styles.footer}>NutriLabel • إصدار أندرويد</Text>
+      <Text style={styles.footer}>CALORIES GRAM • إصدار أندرويد</Text>
     </ScrollView>
   );
 }
@@ -285,7 +285,7 @@ export default function App() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#F3F6F4' },
   content: { padding: 18, paddingBottom: 40 },
-  header: { backgroundColor: '#123B32', borderRadius: 20, padding: 22, marginBottom: 18 },
+  header: { backgroundColor: '#16A34A', borderRadius: 20, padding: 22, marginBottom: 18 },
   brand: { color: '#FFFFFF', fontSize: 30, fontWeight: '800', textAlign: 'center' },
   subtitle: { color: '#C9DED5', textAlign: 'center', marginTop: 7, fontSize: 14 },
   section: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16, marginBottom: 16, elevation: 2 },
