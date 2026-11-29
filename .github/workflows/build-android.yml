@@ -49,7 +49,7 @@ jobs:
           marker = "react {"
           if marker not in s:
               raise SystemExit("React Native Gradle configuration not found")
-          s = s.replace(marker, marker + "\\n    debuggableVariants = []", 1)
+          s = s.replace(marker, marker + "\n    debuggableVariants = []", 1)
           p.write_text(s)
           PY
           grep -n -A3 "react {" app/build.gradle
