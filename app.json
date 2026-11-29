@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Calories",
+    "name": "CALORIES GRAM",
     "slug": "nutrilabel",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -14,7 +14,7 @@
         "BLUETOOTH_CONNECT",
         "ACCESS_FINE_LOCATION"
       ],
-      "label": "Calories",
+      "label": "CALORIES GRAM",
       "adaptiveIcon": {
         "backgroundColor": "#16A34A"
       }
@@ -31,7 +31,7 @@
       [
         "with-rn-bluetooth-classic",
         {
-          "peripheralUsageDescription": "NutriLabel uses Bluetooth to connect to your thermal label printer.",
+          "peripheralUsageDescription": "CALORIES GRAM uses Bluetooth to connect to your thermal label printer.",
           "alwaysUsageDescription": "NutriLabel uses Bluetooth to connect to your thermal label printer."
         }
       ]
