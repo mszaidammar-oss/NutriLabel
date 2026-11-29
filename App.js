@@ -6,7 +6,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
 
-const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '', labelWidth: '50', labelHeight: '40' };
+const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '', labelWidth: '50', labelHeight: '40', copies: '1', fontScale: '1' };
 const fields = [
   ['name', 'اسم المنتج', false],
   ['weight', 'الوزن (غرام)', true],
@@ -25,6 +25,9 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState([]);
   const [editingId, setEditingId] = useState(null);
+  const [folders, setFolders] = useState([]);
+  const [folderName, setFolderName] = useState('');
+  const [activeFolder, setActiveFolder] = useState('all');
 
   useEffect(() => {
     AsyncStorage.getItem('nutrilabel_saved_stickers').then((raw) => {
@@ -32,6 +35,24 @@ export default function App() {
     }).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    AsyncStorage.getItem('caloriesgram_folders').then(raw => { if (raw) setFolders(JSON.parse(raw)); }).catch(() => {});
+  }, []);
+  const persistFolders = async (items) => { setFolders(items); await AsyncStorage.setItem('caloriesgram_folders', JSON.stringify(items)); };
+  const createFolder = async () => {
+    const name = folderName.trim();
+    if (!name) return Alert.alert('اسم المجلد مطلوب');
+    if (folders.some(f => f.name.toLowerCase() === name.toLowerCase())) return Alert.alert('المجلد موجود');
+    await persistFolders([...folders, { id: String(Date.now()), name }]); setFolderName('');
+  };
+  const renameFolder = (folder) => {
+    if (Platform.OS === 'ios' && Alert.prompt) Alert.prompt('تعديل اسم المجلد', 'الاسم الجديد', async value => { const name=(value||'').trim(); if(name) await persistFolders(folders.map(f=>f.id===folder.id?{...f,name}:f)); });
+    else Alert.alert('تعديل الاسم', 'يمكنك حذف المجلد وإنشاء واحد بالاسم الجديد حالياً.');
+  };
+  const removeFolder = (folder) => Alert.alert('حذف المجلد؟', 'سيتم نقل الستيكرات إلى غير مصنف ولن تُحذف.', [
+    {text:'إلغاء',style:'cancel'},
+    {text:'حذف',style:'destructive',onPress:async()=>{await persistSaved(saved.map(x=>x.folderId===folder.id?{...x,folderId:null}:x)); await persistFolders(folders.filter(f=>f.id!==folder.id)); if(activeFolder===folder.id)setActiveFolder('all');}}
+  ]);
   const persistSaved = async (items) => {
     setSaved(items);
     await AsyncStorage.setItem('nutrilabel_saved_stickers', JSON.stringify(items));
@@ -39,7 +60,7 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data }, createdAt: new Date().toISOString() };
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data }, folderId: saved.find(x=>x.id===editingId)?.folderId || null, createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
@@ -113,8 +134,9 @@ export default function App() {
     const sy = height / 40;
     const x = (n) => Math.round(n * sx);
     const y = (n) => Math.round(n * sy);
-    const fx = Math.max(1, Math.round(sx));
-    const fy = Math.max(1, Math.round(sy));
+    const font = Math.min(3, Math.max(1, Number(data.fontScale) || 1));
+    const fx = Math.max(1, Math.round(sx * font));
+    const fy = Math.max(1, Math.round(sy * font));
     return [
       'SIZE ' + width + ' mm,' + height + ' mm',
       'GAP 2 mm,0 mm',
@@ -128,7 +150,7 @@ export default function App() {
       'TEXT ' + x(20) + ',' + y(171) + ',"2",0,' + fx + ',' + fy + ',"بروتين: ' + clean(data.protein) + ' g"',
       'TEXT ' + x(20) + ',' + y(204) + ',"2",0,' + fx + ',' + fy + ',"دهون: ' + clean(data.fat) + ' g"',
       'TEXT ' + x(20) + ',' + y(237) + ',"2",0,' + fx + ',' + fy + ',"ألياف: ' + clean(data.fiber) + ' g"',
-      'PRINT 1,1',
+      'PRINT ' + Math.min(1000, Math.max(1, parseInt(data.copies, 10) || 1)) + ',1',
       ''
     ].join('\r\n');
   };
@@ -201,7 +223,9 @@ export default function App() {
           <Text style={styles.label}>الارتفاع (15–150 مم)</Text>
           <TextInput style={styles.input} value={data.labelHeight} onChangeText={(v) => setData((old) => ({ ...old, labelHeight: v.replace(/[^0-9]/g, '') }))} keyboardType="number-pad" placeholder="40" textAlign="right" />
         </View>
-        <Text style={styles.hint}>المقاس الافتراضي 50 × 40 مم، ويتغير معه شكل المعاينة وأوامر الطباعة.</Text>
+        <View style={styles.field}><Text style={styles.label}>عدد النسخ (1–1000)</Text><TextInput style={styles.input} value={data.copies} onChangeText={v=>setData(old=>({...old,copies:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad" textAlign="right" /></View>
+        <View style={styles.field}><Text style={styles.label}>حجم الخط للطباعة (1–3)</Text><TextInput style={styles.input} value={data.fontScale} onChangeText={v=>setData(old=>({...old,fontScale:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad" textAlign="right" /></View>
+        <Text style={styles.hint}>المقاس الافتراضي 50 × 40 مم. تكبير الخط قد يحتاج مساحة ملصق أكبر.</Text>
       </View>
 
       <View style={styles.section}>
@@ -230,16 +254,19 @@ export default function App() {
 
       <View style={styles.section}>
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>ستيكراتي المحفوظة</Text>
+          <Text style={styles.sectionTitle}>مجلدات وستيكراتي المحفوظة</Text>
           <Text style={styles.muted}>{saved.length} تصميم</Text>
         </View>
+<View style={styles.field}><Text style={styles.label}>إنشاء مجلد جديد</Text><TextInput style={styles.input} value={folderName} onChangeText={setFolderName} placeholder="مثلاً: السلطات" textAlign="right" /></View>
+        <Pressable style={styles.secondaryButton} onPress={createFolder}><Text style={styles.secondaryText}>إنشاء المجلد</Text></Pressable>
+        <View style={styles.folderRow}><Pressable onPress={()=>setActiveFolder('all')}><Text style={styles.folderText}>الكل</Text></Pressable><Pressable onPress={()=>setActiveFolder('none')}><Text style={styles.folderText}>غير مصنف</Text></Pressable>{folders.map(f=><View key={f.id} style={styles.folderChip}><Pressable onPress={()=>setActiveFolder(f.id)}><Text style={styles.folderText}>{f.name}</Text></Pressable><Pressable onPress={()=>renameFolder(f)}><Text style={styles.folderAction}>تعديل</Text></Pressable><Pressable onPress={()=>removeFolder(f)}><Text style={styles.deleteText}>×</Text></Pressable></View>)}</View>
         <Pressable style={styles.secondaryButton} onPress={saveSticker}>
           <Text style={styles.secondaryText}>{editingId ? 'حفظ التعديلات على الستيكر' : 'حفظ التصميم الحالي'}</Text>
         </Pressable>
         {editingId && <Pressable style={styles.disconnectButton} onPress={() => { setData(initial); setEditingId(null); }}><Text style={styles.disconnectText}>تصميم جديد</Text></Pressable>}
         {saved.length === 0 ? (
           <Text style={styles.hint}>ما في تصاميم محفوظة حالياً. عبّي البيانات واضغط حفظ التصميم الحالي.</Text>
-        ) : saved.map((item) => (
+        ) : saved.filter(item=>activeFolder==='all'||(activeFolder==='none'?!item.folderId:item.folderId===activeFolder)).map((item) => (
           <View key={item.id} style={styles.savedItem}>
             <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(item.id); Alert.alert('تم فتح التصميم', 'عدّل البيانات ثم اضغط حفظ التعديلات.'); }}>
               <Text style={styles.deviceName}>{item.name}</Text>
@@ -309,6 +336,10 @@ const styles = StyleSheet.create({
   secondaryButton: { borderWidth: 1, borderColor: '#1F6B55', borderRadius: 12, padding: 13, alignItems: 'center', marginBottom: 8 },
   secondaryText: { color: '#1F6B55', fontWeight: '800' },
   device: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
+  folderRow: { flexDirection: 'row', flexWrap: 'wrap', marginVertical: 10 },
+  folderChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F2F7F3', paddingHorizontal: 8, borderRadius: 10 },
+  folderText: { color: '#1F6B55', fontWeight: '800', padding: 6 },
+  folderAction: { color: '#75857B', fontSize: 11 },
   savedItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
   savedOpen: { flex: 1, paddingVertical: 3 },
   deleteText: { color: '#B94A40', fontWeight: '800', padding: 8 },
