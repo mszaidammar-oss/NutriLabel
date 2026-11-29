@@ -93,7 +93,7 @@ export default function App() {
     }
     setBusy(true);
     try {
-      await RNBluetoothClassic.write(makeTspl());
+      await RNBluetoothClassic.writeToDevice(selected.address, makeTspl());
       Alert.alert('تم الإرسال', 'أُرسلت أوامر TSPL إلى الطابعة. إذا لم تطبع، تأكد من مقاس الملصق وإعدادات الطابعة.');
     } catch (e) {
       setConnected(false);
