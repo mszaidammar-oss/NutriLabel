@@ -28,6 +28,8 @@ export default function App() {
   const [folders, setFolders] = useState([]);
   const [folderName, setFolderName] = useState('');
   const [activeFolder, setActiveFolder] = useState('all');
+  const [renamingFolderId, setRenamingFolderId] = useState(null);
+  const [renamingFolderName, setRenamingFolderName] = useState('');
 
   useEffect(() => {
     AsyncStorage.getItem('nutrilabel_saved_stickers').then((raw) => {
@@ -46,8 +48,19 @@ export default function App() {
     await persistFolders([...folders, { id: String(Date.now()), name }]); setFolderName('');
   };
   const renameFolder = (folder) => {
-    if (Platform.OS === 'ios' && Alert.prompt) Alert.prompt('تعديل اسم المجلد', 'الاسم الجديد', async value => { const name=(value||'').trim(); if(name) await persistFolders(folders.map(f=>f.id===folder.id?{...f,name}:f)); });
-    else Alert.alert('تعديل الاسم', 'يمكنك حذف المجلد وإنشاء واحد بالاسم الجديد حالياً.');
+    setRenamingFolderId(folder.id);
+    setRenamingFolderName(folder.name);
+  };
+  const confirmRenameFolder = async () => {
+    const name = renamingFolderName.trim();
+    if (!name) return Alert.alert('اسم المجلد مطلوب');
+    if (folders.some(f => f.id !== renamingFolderId && f.name.toLowerCase() === name.toLowerCase())) return Alert.alert('المجلد موجود');
+    await persistFolders(folders.map(f => f.id === renamingFolderId ? { ...f, name } : f));
+    setRenamingFolderId(null);
+    setRenamingFolderName('');
+  };
+  const moveSticker = async (item, folderId) => {
+    await persistSaved(saved.map(x => x.id === item.id ? { ...x, folderId: folderId || null } : x));
   };
   const removeFolder = (folder) => Alert.alert('حذف المجلد؟', 'سيتم نقل الستيكرات إلى غير مصنف ولن تُحذف.', [
     {text:'إلغاء',style:'cancel'},
@@ -60,7 +73,7 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data }, folderId: saved.find(x=>x.id===editingId)?.folderId || null, createdAt: new Date().toISOString() };
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data }, folderId: activeFolder === 'all' ? (saved.find(x=>x.id===editingId)?.folderId || null) : (activeFolder === 'none' ? null : activeFolder), createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
@@ -259,7 +272,8 @@ export default function App() {
         </View>
 <View style={styles.field}><Text style={styles.label}>إنشاء مجلد جديد</Text><TextInput style={styles.input} value={folderName} onChangeText={setFolderName} placeholder="مثلاً: السلطات" textAlign="right" /></View>
         <Pressable style={styles.secondaryButton} onPress={createFolder}><Text style={styles.secondaryText}>إنشاء المجلد</Text></Pressable>
-        <View style={styles.folderRow}><Pressable onPress={()=>setActiveFolder('all')}><Text style={styles.folderText}>الكل</Text></Pressable><Pressable onPress={()=>setActiveFolder('none')}><Text style={styles.folderText}>غير مصنف</Text></Pressable>{folders.map(f=><View key={f.id} style={styles.folderChip}><Pressable onPress={()=>setActiveFolder(f.id)}><Text style={styles.folderText}>{f.name}</Text></Pressable><Pressable onPress={()=>renameFolder(f)}><Text style={styles.folderAction}>تعديل</Text></Pressable><Pressable onPress={()=>removeFolder(f)}><Text style={styles.deleteText}>×</Text></Pressable></View>)}</View>
+        {renamingFolderId && <View style={styles.field}><Text style={styles.label}>الاسم الجديد للمجلد</Text><TextInput style={styles.input} value={renamingFolderName} onChangeText={setRenamingFolderName} textAlign="right" /><View style={styles.folderRow}><Pressable style={styles.secondaryButton} onPress={confirmRenameFolder}><Text style={styles.secondaryText}>حفظ الاسم</Text></Pressable><Pressable onPress={()=>setRenamingFolderId(null)}><Text style={styles.deleteText}>إلغاء</Text></Pressable></View></View>}
+        <View style={styles.folderRow}><Pressable onPress={()=>setActiveFolder('all')}><Text style={[styles.folderText,activeFolder==='all'&&styles.folderSelected]}>الكل</Text></Pressable><Pressable onPress={()=>setActiveFolder('none')}><Text style={[styles.folderText,activeFolder==='none'&&styles.folderSelected]}>غير مصنف</Text></Pressable>{folders.map(f=><View key={f.id} style={styles.folderChip}><Pressable onPress={()=>setActiveFolder(f.id)}><Text style={[styles.folderText,activeFolder===f.id&&styles.folderSelected]}>{f.name}</Text></Pressable><Pressable onPress={()=>renameFolder(f)}><Text style={styles.folderAction}>تعديل</Text></Pressable><Pressable onPress={()=>removeFolder(f)}><Text style={styles.deleteText}>×</Text></Pressable></View>)}</View>
         <Pressable style={styles.secondaryButton} onPress={saveSticker}>
           <Text style={styles.secondaryText}>{editingId ? 'حفظ التعديلات على الستيكر' : 'حفظ التصميم الحالي'}</Text>
         </Pressable>
@@ -272,6 +286,7 @@ export default function App() {
               <Text style={styles.deviceName}>{item.name}</Text>
               <Text style={styles.deviceAddress}>اضغط لفتح وتعديل التصميم</Text>
             </Pressable>
+            <View style={styles.folderRow}><Text style={styles.muted}>نقل إلى:</Text><Pressable onPress={()=>moveSticker(item,null)}><Text style={styles.folderAction}>بدون مجلد</Text></Pressable>{folders.map(f=><Pressable key={f.id} onPress={()=>moveSticker(item,f.id)}><Text style={styles.folderAction}>{f.name}</Text></Pressable>)}</View>
             <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
           </View>
         ))}
@@ -323,7 +338,7 @@ const styles = StyleSheet.create({
   label: { color: '#42534B', fontSize: 13, fontWeight: '700', marginBottom: 6, textAlign: 'right' },
   input: { backgroundColor: '#F5F8F6', borderWidth: 1, borderColor: '#E2EAE5', borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: '#193A30', fontSize: 15 },
   sticker: { borderWidth: 1.5, borderColor: '#1C2A24', padding: 12, backgroundColor: '#FFFFFF' },
-  stickerName: { color: '#111111', fontSize: 18, fontWeight: '900', textAlign: 'center', marginBottom: 8 },
+  stickerName: { color: '#111111', fontSize: Math.min(36, 18 * Math.min(3, Math.max(1, Number(data.fontScale) || 1))), fontWeight: '900', textAlign: 'center', marginBottom: 8 },
   rule: { height: 2, backgroundColor: '#222222', marginBottom: 7 },
   previewRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 0.6, borderBottomColor: '#D6D6D6' },
   previewLabel: { color: '#111111', fontWeight: '700', fontSize: 13 },
@@ -338,6 +353,7 @@ const styles = StyleSheet.create({
   device: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
   folderRow: { flexDirection: 'row', flexWrap: 'wrap', marginVertical: 10 },
   folderChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F2F7F3', paddingHorizontal: 8, borderRadius: 10 },
+  folderSelected: { color: '#16A34A', fontWeight: '900' },
   folderText: { color: '#1F6B55', fontWeight: '800', padding: 6 },
   folderAction: { color: '#75857B', fontSize: 11 },
   savedItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
