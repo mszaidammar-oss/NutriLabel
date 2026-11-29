@@ -6,7 +6,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
 
-const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '' };
+const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '', labelWidth: '50', labelHeight: '40' };
 const fields = [
   ['name', 'اسم المنتج', false],
   ['weight', 'الوزن (غرام)', true],
@@ -24,6 +24,7 @@ export default function App() {
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState([]);
+  const [editingId, setEditingId] = useState(null);
 
   useEffect(() => {
     AsyncStorage.getItem('nutrilabel_saved_stickers').then((raw) => {
@@ -38,8 +39,13 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: String(Date.now()), name: data.name.trim(), data: { ...data }, createdAt: new Date().toISOString() };
-    try { await persistSaved([item, ...saved]); Alert.alert('تم الحفظ', 'انحفظ التصميم ضمن ستيكراتي المحفوظة.'); }
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data }, createdAt: new Date().toISOString() };
+    try {
+      const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
+      await persistSaved(next);
+      setEditingId(item.id);
+      Alert.alert('تم الحفظ', editingId ? 'تم تحديث الستيكر المحفوظ.' : 'انحفظ التصميم ضمن ستيكراتي المحفوظة.');
+    }
     catch (e) { Alert.alert('تعذر الحفظ', String(e?.message || e)); }
   };
 
@@ -101,19 +107,27 @@ export default function App() {
   const makeTspl = () => {
     const clean = (v) => String(v || '0').replace(/[^0-9.\-]/g, '');
     const name = data.name.replace(/[\r\n"]/g, ' ').slice(0, 30);
+    const width = Math.min(100, Math.max(20, Number(data.labelWidth) || 50));
+    const height = Math.min(150, Math.max(15, Number(data.labelHeight) || 40));
+    const sx = width / 50;
+    const sy = height / 40;
+    const x = (n) => Math.round(n * sx);
+    const y = (n) => Math.round(n * sy);
+    const fx = Math.max(1, Math.round(sx));
+    const fy = Math.max(1, Math.round(sy));
     return [
-      'SIZE 50 mm,40 mm',
+      'SIZE ' + width + ' mm,' + height + ' mm',
       'GAP 2 mm,0 mm',
       'DIRECTION 1',
       'CLS',
-      'TEXT 20,20,"3",0,1,1,"' + name + '"',
-      'BAR 15,58,365,2',
-      'TEXT 20,72,"2",0,1,1,"الوزن: ' + clean(data.weight) + ' g"',
-      'TEXT 20,105,"2",0,1,1,"السعرات: ' + clean(data.calories) + ' kcal"',
-      'TEXT 20,138,"2",0,1,1,"كارب: ' + clean(data.carbs) + ' g"',
-      'TEXT 20,171,"2",0,1,1,"بروتين: ' + clean(data.protein) + ' g"',
-      'TEXT 20,204,"2",0,1,1,"دهون: ' + clean(data.fat) + ' g"',
-      'TEXT 20,237,"2",0,1,1,"ألياف: ' + clean(data.fiber) + ' g"',
+      'TEXT ' + x(20) + ',' + y(20) + ',"3",0,' + fx + ',' + fy + ',"' + name + '"',
+      'BAR ' + x(15) + ',' + y(58) + ',' + x(365) + ',' + Math.max(1,y(2)),
+      'TEXT ' + x(20) + ',' + y(72) + ',"2",0,' + fx + ',' + fy + ',"الوزن: ' + clean(data.weight) + ' g"',
+      'TEXT ' + x(20) + ',' + y(105) + ',"2",0,' + fx + ',' + fy + ',"السعرات: ' + clean(data.calories) + ' kcal"',
+      'TEXT ' + x(20) + ',' + y(138) + ',"2",0,' + fx + ',' + fy + ',"كارب: ' + clean(data.carbs) + ' g"',
+      'TEXT ' + x(20) + ',' + y(171) + ',"2",0,' + fx + ',' + fy + ',"بروتين: ' + clean(data.protein) + ' g"',
+      'TEXT ' + x(20) + ',' + y(204) + ',"2",0,' + fx + ',' + fy + ',"دهون: ' + clean(data.fat) + ' g"',
+      'TEXT ' + x(20) + ',' + y(237) + ',"2",0,' + fx + ',' + fy + ',"ألياف: ' + clean(data.fiber) + ' g"',
       'PRINT 1,1',
       ''
     ].join('\r\n');
@@ -176,10 +190,26 @@ export default function App() {
 
       <View style={styles.section}>
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>معاينة الملصق</Text>
-          <Text style={styles.muted}>50 × 40 مم</Text>
+          <Text style={styles.sectionTitle}>تعديل حجم الملصق</Text>
+          <Text style={styles.muted}>بالمليمتر</Text>
         </View>
-        <View style={styles.sticker}>
+        <View style={styles.field}>
+          <Text style={styles.label}>العرض (20–100 مم)</Text>
+          <TextInput style={styles.input} value={data.labelWidth} onChangeText={(v) => setData((old) => ({ ...old, labelWidth: v.replace(/[^0-9]/g, '') }))} keyboardType="number-pad" placeholder="50" textAlign="right" />
+        </View>
+        <View style={styles.field}>
+          <Text style={styles.label}>الارتفاع (15–150 مم)</Text>
+          <TextInput style={styles.input} value={data.labelHeight} onChangeText={(v) => setData((old) => ({ ...old, labelHeight: v.replace(/[^0-9]/g, '') }))} keyboardType="number-pad" placeholder="40" textAlign="right" />
+        </View>
+        <Text style={styles.hint}>المقاس الافتراضي 50 × 40 مم، ويتغير معه شكل المعاينة وأوامر الطباعة.</Text>
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>معاينة الملصق</Text>
+          <Text style={styles.muted}>{data.labelWidth || 50} × {data.labelHeight || 40} مم</Text>
+        </View>
+        <View style={[styles.sticker, { aspectRatio: (Number(data.labelWidth) || 50) / (Number(data.labelHeight) || 40) }]}>
           <Text style={styles.stickerName}>{data.name || 'اسم المنتج'}</Text>
           <View style={styles.rule} />
           {[
@@ -204,13 +234,14 @@ export default function App() {
           <Text style={styles.muted}>{saved.length} تصميم</Text>
         </View>
         <Pressable style={styles.secondaryButton} onPress={saveSticker}>
-          <Text style={styles.secondaryText}>حفظ التصميم الحالي</Text>
+          <Text style={styles.secondaryText}>{editingId ? 'حفظ التعديلات على الستيكر' : 'حفظ التصميم الحالي'}</Text>
         </Pressable>
+        {editingId && <Pressable style={styles.disconnectButton} onPress={() => { setData(initial); setEditingId(null); }}><Text style={styles.disconnectText}>تصميم جديد</Text></Pressable>}
         {saved.length === 0 ? (
           <Text style={styles.hint}>ما في تصاميم محفوظة حالياً. عبّي البيانات واضغط حفظ التصميم الحالي.</Text>
         ) : saved.map((item) => (
           <View key={item.id} style={styles.savedItem}>
-            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); Alert.alert('تم فتح التصميم', item.name); }}>
+            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(item.id); Alert.alert('تم فتح التصميم', 'عدّل البيانات ثم اضغط حفظ التعديلات.'); }}>
               <Text style={styles.deviceName}>{item.name}</Text>
               <Text style={styles.deviceAddress}>اضغط لفتح وتعديل التصميم</Text>
             </Pressable>
