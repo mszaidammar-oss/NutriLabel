@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, TextInput, ScrollView, StyleSheet, Pressable,
-  Alert, ActivityIndicator, Platform
+  Alert, ActivityIndicator, Platform, PermissionsAndroid
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
 
 const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '' };
@@ -22,6 +23,30 @@ export default function App() {
   const [selected, setSelected] = useState(null);
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState([]);
+
+  useEffect(() => {
+    AsyncStorage.getItem('nutrilabel_saved_stickers').then((raw) => {
+      if (raw) setSaved(JSON.parse(raw));
+    }).catch(() => {});
+  }, []);
+
+  const persistSaved = async (items) => {
+    setSaved(items);
+    await AsyncStorage.setItem('nutrilabel_saved_stickers', JSON.stringify(items));
+  };
+
+  const saveSticker = async () => {
+    if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
+    const item = { id: String(Date.now()), name: data.name.trim(), data: { ...data }, createdAt: new Date().toISOString() };
+    try { await persistSaved([item, ...saved]); Alert.alert('تم الحفظ', 'انحفظ التصميم ضمن ستيكراتي المحفوظة.'); }
+    catch (e) { Alert.alert('تعذر الحفظ', String(e?.message || e)); }
+  };
+
+  const deleteSticker = (id) => Alert.alert('حذف الستيكر؟', 'لن تتمكن من استعادته بعد الحذف.', [
+    { text: 'إلغاء', style: 'cancel' },
+    { text: 'حذف', style: 'destructive', onPress: async () => { try { await persistSaved(saved.filter((x) => x.id !== id)); } catch (e) { Alert.alert('تعذر الحذف', String(e?.message || e)); } } }
+  ]);
 
   const ready = useMemo(() => data.name.trim().length > 0, [data.name]);
 
@@ -31,6 +56,18 @@ export default function App() {
       if (Platform.OS !== 'android') {
         Alert.alert('تنبيه', 'الاتصال بطابعة البلوتوث الكلاسيكي متاح حالياً على أندرويد.');
         return;
+      }
+      if (Platform.Version >= 31) {
+        const permission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT, {
+          title: 'السماح بالاتصال بالبلوتوث',
+          message: 'يحتاج NutriLabel إلى إذن البلوتوث لعرض الطابعة المقترنة والاتصال بها.',
+          buttonPositive: 'سماح',
+          buttonNegative: 'رفض'
+        });
+        if (permission !== PermissionsAndroid.RESULTS.GRANTED) {
+          Alert.alert('الإذن مطلوب', 'اسمح للتطبيق بالوصول إلى أجهزة البلوتوث من إعدادات الهاتف ثم حاول مجدداً.');
+          return;
+        }
       }
       const list = await RNBluetoothClassic.getBondedDevices();
       setDevices(list || []);
@@ -163,6 +200,27 @@ export default function App() {
 
       <View style={styles.section}>
         <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>ستيكراتي المحفوظة</Text>
+          <Text style={styles.muted}>{saved.length} تصميم</Text>
+        </View>
+        <Pressable style={styles.secondaryButton} onPress={saveSticker}>
+          <Text style={styles.secondaryText}>حفظ التصميم الحالي</Text>
+        </Pressable>
+        {saved.length === 0 ? (
+          <Text style={styles.hint}>ما في تصاميم محفوظة حالياً. عبّي البيانات واضغط حفظ التصميم الحالي.</Text>
+        ) : saved.map((item) => (
+          <View key={item.id} style={styles.savedItem}>
+            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); Alert.alert('تم فتح التصميم', item.name); }}>
+              <Text style={styles.deviceName}>{item.name}</Text>
+              <Text style={styles.deviceAddress}>اضغط لفتح وتعديل التصميم</Text>
+            </Pressable>
+            <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>الطابعة والبلوتوث</Text>
           <View style={[styles.status, connected ? styles.statusOn : styles.statusOff]}>
             <Text style={styles.statusText}>{connected ? 'متصلة' : 'غير متصلة'}</Text>
@@ -220,6 +278,9 @@ const styles = StyleSheet.create({
   secondaryButton: { borderWidth: 1, borderColor: '#1F6B55', borderRadius: 12, padding: 13, alignItems: 'center', marginBottom: 8 },
   secondaryText: { color: '#1F6B55', fontWeight: '800' },
   device: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
+  savedItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
+  savedOpen: { flex: 1, paddingVertical: 3 },
+  deleteText: { color: '#B94A40', fontWeight: '800', padding: 8 },
   deviceName: { color: '#263D33', fontWeight: '700', textAlign: 'right' },
   deviceAddress: { color: '#89958E', fontSize: 11, marginTop: 3 },
   connectText: { color: '#1F6B55', fontWeight: '800' },
