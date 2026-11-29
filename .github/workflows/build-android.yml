@@ -32,6 +32,13 @@ jobs:
       - name: Generate Android project
         run: npx expo prebuild --platform android --non-interactive
 
+      - name: Align Kotlin version for Compose
+        working-directory: android
+        run: |
+          grep -RIn "1.9.24" . --include='*.gradle' --include='*.gradle.kts' --include='*.properties' || true
+          grep -RIl "1.9.24" . --include='*.gradle' --include='*.gradle.kts' --include='*.properties' | xargs -r sed -i 's/1.9.24/1.9.25/g'
+          grep -RIn "1.9.25" . --include='*.gradle' --include='*.gradle.kts' --include='*.properties' || true
+
       - name: Build APK
         working-directory: android
         run: |
