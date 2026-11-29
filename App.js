@@ -247,7 +247,7 @@ export default function App() {
           <Text style={styles.muted}>{data.labelWidth || 50} × {data.labelHeight || 40} مم</Text>
         </View>
         <View style={[styles.sticker, { aspectRatio: (Number(data.labelWidth) || 50) / (Number(data.labelHeight) || 40) }]}>
-          <Text style={styles.stickerName}>{data.name || 'اسم المنتج'}</Text>
+          <Text style={[styles.stickerName, { fontSize: 18 * Math.min(3, Math.max(1, Number(data.fontScale) || 1)) }]}>{data.name || 'اسم المنتج'}</Text>
           <View style={styles.rule} />
           {[
             ['الوزن', data.weight, 'غ'],
@@ -258,8 +258,8 @@ export default function App() {
             ['الألياف', data.fiber, 'غ'],
           ].map(([label, value, unit]) => (
             <View style={styles.previewRow} key={label}>
-              <Text style={styles.previewValue}>{value || '0'} {unit}</Text>
-              <Text style={styles.previewLabel}>{label}</Text>
+              <Text style={[styles.previewValue, { fontSize: 13 * Math.min(3, Math.max(1, Number(data.fontScale) || 1)) }]}>{value || '0'} {unit}</Text>
+              <Text style={[styles.previewLabel, { fontSize: 13 * Math.min(3, Math.max(1, Number(data.fontScale) || 1)) }]}>{label}</Text>
             </View>
           ))}
         </View>
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   label: { color: '#42534B', fontSize: 13, fontWeight: '700', marginBottom: 6, textAlign: 'right' },
   input: { backgroundColor: '#F5F8F6', borderWidth: 1, borderColor: '#E2EAE5', borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: '#193A30', fontSize: 15 },
   sticker: { borderWidth: 1.5, borderColor: '#1C2A24', padding: 12, backgroundColor: '#FFFFFF' },
-  stickerName: { color: '#111111', fontSize: Math.min(36, 18 * Math.min(3, Math.max(1, Number(data.fontScale) || 1))), fontWeight: '900', textAlign: 'center', marginBottom: 8 },
+  stickerName: { color: '#111111', fontSize: 18, fontWeight: '900', textAlign: 'center', marginBottom: 8 },
   rule: { height: 2, backgroundColor: '#222222', marginBottom: 7 },
   previewRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 0.6, borderBottomColor: '#D6D6D6' },
   previewLabel: { color: '#111111', fontWeight: '700', fontSize: 13 },
