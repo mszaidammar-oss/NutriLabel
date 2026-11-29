@@ -39,6 +39,21 @@ jobs:
           grep -RIl "1.9.24" . --include='*.gradle' --include='*.gradle.kts' --include='*.properties' | xargs -r sed -i 's/1.9.24/1.9.25/g'
           grep -RIn "1.9.25" . --include='*.gradle' --include='*.gradle.kts' --include='*.properties' || true
 
+      - name: Enable JavaScript bundling in debug APK
+        working-directory: android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle")
+          s = p.read_text()
+          marker = "react {"
+          if marker not in s:
+              raise SystemExit("React Native Gradle configuration not found")
+          s = s.replace(marker, marker + "\\n    debuggableVariants = []", 1)
+          p.write_text(s)
+          PY
+          grep -n -A3 "react {" app/build.gradle
+
       - name: Build APK
         working-directory: android
         run: |
