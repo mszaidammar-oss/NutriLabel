@@ -4,9 +4,26 @@
     "slug": "nutrilabel",
     "version": "1.0.0",
     "orientation": "portrait",
+    "userInterfaceStyle": "light",
     "android": {
-      "package": "com.nutrilabel.app"
+      "package": "com.nutrilabel.app",
+      "permissions": [
+        "BLUETOOTH",
+        "BLUETOOTH_ADMIN",
+        "BLUETOOTH_SCAN",
+        "BLUETOOTH_CONNECT",
+        "ACCESS_FINE_LOCATION"
+      ]
     },
+    "plugins": [
+      [
+        "with-rn-bluetooth-classic",
+        {
+          "peripheralUsageDescription": "NutriLabel uses Bluetooth to connect to your thermal label printer.",
+          "alwaysUsageDescription": "NutriLabel uses Bluetooth to connect to your thermal label printer."
+        }
+      ]
+    ],
     "extra": {
       "eas": {
         "projectId": "27f533df-7cf6-44d2-b26e-b854d7ed7055"
