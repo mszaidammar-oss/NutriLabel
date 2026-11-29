@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "NutriLabel",
+    "name": "Calories",
     "slug": "nutrilabel",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -13,7 +13,11 @@
         "BLUETOOTH_SCAN",
         "BLUETOOTH_CONNECT",
         "ACCESS_FINE_LOCATION"
-      ]
+      ],
+      "label": "Calories",
+      "adaptiveIcon": {
+        "backgroundColor": "#16A34A"
+      }
     },
     "plugins": [
       [
@@ -37,6 +41,9 @@
         "projectId": "27f533df-7cf6-44d2-b26e-b854d7ed7055"
       }
     },
-    "owner": "zaid11s-team"
+    "owner": "zaid11s-team",
+    "splash": {
+      "backgroundColor": "#16A34A"
+    }
   }
 }
