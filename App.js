@@ -1,74 +1,233 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  View, Text, TextInput, ScrollView,
-  StyleSheet, Pressable
+  View, Text, TextInput, ScrollView, StyleSheet, Pressable,
+  Alert, ActivityIndicator, Platform
 } from 'react-native';
+import RNBluetoothClassic from 'react-native-bluetooth-classic';
+
+const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '' };
+const fields = [
+  ['name', 'اسم المنتج', false],
+  ['weight', 'الوزن (غرام)', true],
+  ['calories', 'السعرات الحرارية (kcal)', true],
+  ['carbs', 'الكربوهيدرات (غ)', true],
+  ['protein', 'البروتين (غ)', true],
+  ['fat', 'الدهون (غ)', true],
+  ['fiber', 'الألياف (غ)', true],
+];
 
 export default function App() {
-  const [data, setData] = useState({
-    name: '',
-    weight: '',
-    calories: '',
-    carbs: '',
-    protein: '',
-    fiber: '',
-    fat: ''
-  });
+  const [data, setData] = useState(initial);
+  const [devices, setDevices] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [connected, setConnected] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const fields = [
-    ['name', 'اسم الوجبة'],
-    ['weight', 'الوزن (غرام)'],
-    ['calories', 'السعرات الحرارية'],
-    ['carbs', 'الكربوهيدرات'],
-    ['protein', 'البروتين'],
-    ['fiber', 'الألياف'],
-    ['fat', 'الدهون']
-  ];
+  const ready = useMemo(() => data.name.trim().length > 0, [data.name]);
+
+  const scanPaired = async () => {
+    setBusy(true);
+    try {
+      if (Platform.OS !== 'android') {
+        Alert.alert('تنبيه', 'الاتصال بطابعة البلوتوث الكلاسيكي متاح حالياً على أندرويد.');
+        return;
+      }
+      const list = await RNBluetoothClassic.getBondedDevices();
+      setDevices(list || []);
+      if (!list || list.length === 0) {
+        Alert.alert('لا توجد طابعات مقترنة', 'افتح إعدادات البلوتوث في الهاتف واقرن الطابعة أولاً، ثم اضغط تحديث الأجهزة.');
+      }
+    } catch (e) {
+      Alert.alert('تعذر الوصول للبلوتوث', String(e?.message || e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const connect = async (device) => {
+    setBusy(true);
+    try {
+      const result = await RNBluetoothClassic.connectToDevice(device.address);
+      if (result) {
+        setSelected(device);
+        setConnected(true);
+        Alert.alert('تم الاتصال', 'اتصل الهاتف بالطابعة ' + (device.name || device.address));
+      }
+    } catch (e) {
+      setConnected(false);
+      Alert.alert('فشل الاتصال', String(e?.message || e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const makeTspl = () => {
+    const clean = (v) => String(v || '0').replace(/[^0-9.\-]/g, '');
+    const name = data.name.replace(/[\r\n"]/g, ' ').slice(0, 30);
+    return [
+      'SIZE 50 mm,30 mm',
+      'GAP 2 mm,0 mm',
+      'DIRECTION 1',
+      'CLS',
+      'TEXT 20,20,"3",0,1,1,"' + name + '"',
+      'BAR 15,58,365,2',
+      'TEXT 20,72,"2",0,1,1,"الوزن: ' + clean(data.weight) + ' g"',
+      'TEXT 20,105,"2",0,1,1,"السعرات: ' + clean(data.calories) + ' kcal"',
+      'TEXT 20,138,"2",0,1,1,"كارب: ' + clean(data.carbs) + ' g"',
+      'TEXT 20,171,"2",0,1,1,"بروتين: ' + clean(data.protein) + ' g"',
+      'TEXT 20,204,"2",0,1,1,"دهون: ' + clean(data.fat) + ' g"',
+      'TEXT 20,237,"2",0,1,1,"ألياف: ' + clean(data.fiber) + ' g"',
+      'PRINT 1,1',
+      ''
+    ].join('\r\n');
+  };
+
+  const print = async () => {
+    if (!connected || !selected) {
+      Alert.alert('الطابعة غير متصلة', 'اتصل بالطابعة من قسم البلوتوث أولاً.');
+      return;
+    }
+    if (!ready) {
+      Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج قبل الطباعة.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await RNBluetoothClassic.write(makeTspl());
+      Alert.alert('تم الإرسال', 'أُرسلت أوامر TSPL إلى الطابعة. إذا لم تطبع، تأكد من مقاس الملصق وإعدادات الطابعة.');
+    } catch (e) {
+      setConnected(false);
+      Alert.alert('تعذرت الطباعة', String(e?.message || e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disconnect = async () => {
+    try { if (selected) await RNBluetoothClassic.disconnectFromDevice(selected.address); } catch (_) {}
+    setConnected(false);
+    setSelected(null);
+  };
 
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.title}>NutriLabel</Text>
-      <Text style={styles.subtitle}>نظام الملصقات الغذائية</Text>
-
-      {fields.map(([key, label]) => (
-        <View key={key}>
-          <Text style={styles.label}>{label}</Text>
-          <TextInput
-            style={styles.input}
-            value={data[key]}
-            onChangeText={v =>
-              setData({ ...data, [key]: v })
-            }
-            placeholder={label}
-          />
-        </View>
-      ))}
-
-      <Text style={styles.preview}>معاينة الملصق</Text>
-
-      <View style={styles.sticker}>
-        <Text style={styles.stickerTitle}>
-          {data.name || 'اسم الوجبة'}
-        </Text>
-        <Text>الوزن: {data.weight || '0'} غ</Text>
-        <Text>السعرات: {data.calories || '0'} kcal</Text>
-        <Text>الكربوهيدرات: {data.carbs || '0'} g</Text>
-        <Text>البروتين: {data.protein || '0'} g</Text>
-        <Text>الألياف: {data.fiber || '0'} g</Text>
-        <Text>الدهون: {data.fat || '0'} g</Text>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <View style={styles.header}>
+        <Text style={styles.brand}>NutriLabel</Text>
+        <Text style={styles.subtitle}>ملصقاتك الغذائية… جاهزة للطباعة</Text>
       </View>
 
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>بيانات المنتج</Text>
+          <Text style={styles.muted}>أدخل القيم لكل ملصق</Text>
+        </View>
+        {fields.map(([key, label, numeric]) => (
+          <View key={key} style={styles.field}>
+            <Text style={styles.label}>{label}</Text>
+            <TextInput
+              style={styles.input}
+              value={data[key]}
+              onChangeText={(v) => setData((old) => ({ ...old, [key]: v }))}
+              placeholder={label}
+              placeholderTextColor="#9AA6A0"
+              keyboardType={numeric ? 'decimal-pad' : 'default'}
+              textAlign="right"
+            />
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>معاينة الملصق</Text>
+          <Text style={styles.muted}>50 × 30 مم</Text>
+        </View>
+        <View style={styles.sticker}>
+          <Text style={styles.stickerName}>{data.name || 'اسم المنتج'}</Text>
+          <View style={styles.rule} />
+          {[
+            ['الوزن', data.weight, 'غ'],
+            ['السعرات', data.calories, 'kcal'],
+            ['الكربوهيدرات', data.carbs, 'غ'],
+            ['البروتين', data.protein, 'غ'],
+            ['الدهون', data.fat, 'غ'],
+            ['الألياف', data.fiber, 'غ'],
+          ].map(([label, value, unit]) => (
+            <View style={styles.previewRow} key={label}>
+              <Text style={styles.previewValue}>{value || '0'} {unit}</Text>
+              <Text style={styles.previewLabel}>{label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>الطابعة والبلوتوث</Text>
+          <View style={[styles.status, connected ? styles.statusOn : styles.statusOff]}>
+            <Text style={styles.statusText}>{connected ? 'متصلة' : 'غير متصلة'}</Text>
+          </View>
+        </View>
+        {selected && <Text style={styles.connectedName}>الطابعة: {selected.name || selected.address}</Text>}
+        <Pressable style={styles.secondaryButton} onPress={scanPaired} disabled={busy}>
+          <Text style={styles.secondaryText}>تحديث الأجهزة المقترنة</Text>
+        </Pressable>
+        {devices.map((device) => (
+          <Pressable key={device.address} style={styles.device} onPress={() => connect(device)} disabled={busy}>
+            <View>
+              <Text style={styles.deviceName}>{device.name || 'جهاز Bluetooth'}</Text>
+              <Text style={styles.deviceAddress}>{device.address}</Text>
+            </View>
+            <Text style={styles.connectText}>اتصال</Text>
+          </Pressable>
+        ))}
+        {connected && <Pressable style={styles.disconnectButton} onPress={disconnect}><Text style={styles.disconnectText}>قطع الاتصال</Text></Pressable>}
+        <Text style={styles.hint}>ملاحظة: اقترن بالطابعة من إعدادات أندرويد أولاً، ثم حدّث الأجهزة هنا.</Text>
+      </View>
+
+      <Pressable style={[styles.printButton, (!ready || busy) && styles.disabled]} onPress={print} disabled={!ready || busy}>
+        {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.printText}>طباعة الملصق</Text>}
+      </Pressable>
+      <Text style={styles.footer}>NutriLabel • إصدار أندرويد</Text>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f3f5f4', padding: 20 },
-  title: { fontSize: 30, fontWeight: 'bold', textAlign: 'center', marginTop: 35 },
-  subtitle: { textAlign: 'center', marginBottom: 25 },
-  label: { fontSize: 15, fontWeight: 'bold', marginTop: 12 },
-  input: { backgroundColor: 'white', padding: 13, borderRadius: 8, marginTop: 6 },
-  preview: { fontSize: 20, fontWeight: 'bold', marginVertical: 20 },
-  sticker: { backgroundColor: 'white', padding: 20, borderWidth: 1, borderColor: '#333', marginBottom: 40 },
-  stickerTitle: { fontSize: 21, fontWeight: 'bold', textAlign: 'center', marginBottom: 15 }
+  screen: { flex: 1, backgroundColor: '#F3F6F4' },
+  content: { padding: 18, paddingBottom: 40 },
+  header: { backgroundColor: '#123B32', borderRadius: 20, padding: 22, marginBottom: 18 },
+  brand: { color: '#FFFFFF', fontSize: 30, fontWeight: '800', textAlign: 'center' },
+  subtitle: { color: '#C9DED5', textAlign: 'center', marginTop: 7, fontSize: 14 },
+  section: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16, marginBottom: 16, elevation: 2 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  sectionTitle: { color: '#173D33', fontSize: 18, fontWeight: '800' },
+  muted: { color: '#84928B', fontSize: 12 },
+  field: { marginTop: 9 },
+  label: { color: '#42534B', fontSize: 13, fontWeight: '700', marginBottom: 6, textAlign: 'right' },
+  input: { backgroundColor: '#F5F8F6', borderWidth: 1, borderColor: '#E2EAE5', borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: '#193A30', fontSize: 15 },
+  sticker: { borderWidth: 1.5, borderColor: '#1C2A24', padding: 12, backgroundColor: '#FFFFFF' },
+  stickerName: { color: '#111111', fontSize: 18, fontWeight: '900', textAlign: 'center', marginBottom: 8 },
+  rule: { height: 2, backgroundColor: '#222222', marginBottom: 7 },
+  previewRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 0.6, borderBottomColor: '#D6D6D6' },
+  previewLabel: { color: '#111111', fontWeight: '700', fontSize: 13 },
+  previewValue: { color: '#111111', fontSize: 13 },
+  status: { borderRadius: 20, paddingHorizontal: 11, paddingVertical: 5 },
+  statusOn: { backgroundColor: '#DDF5E8' },
+  statusOff: { backgroundColor: '#FCE9E6' },
+  statusText: { color: '#28483B', fontWeight: '700', fontSize: 12 },
+  connectedName: { color: '#35594B', textAlign: 'right', marginBottom: 10 },
+  secondaryButton: { borderWidth: 1, borderColor: '#1F6B55', borderRadius: 12, padding: 13, alignItems: 'center', marginBottom: 8 },
+  secondaryText: { color: '#1F6B55', fontWeight: '800' },
+  device: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
+  deviceName: { color: '#263D33', fontWeight: '700', textAlign: 'right' },
+  deviceAddress: { color: '#89958E', fontSize: 11, marginTop: 3 },
+  connectText: { color: '#1F6B55', fontWeight: '800' },
+  disconnectButton: { padding: 10, alignItems: 'center' },
+  disconnectText: { color: '#B94A40', fontWeight: '700' },
+  hint: { color: '#89958E', fontSize: 12, lineHeight: 19, textAlign: 'right', marginTop: 8 },
+  printButton: { backgroundColor: '#1D765B', borderRadius: 15, padding: 17, alignItems: 'center', marginTop: 2 },
+  disabled: { opacity: 0.45 },
+  printText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900' },
+  footer: { color: '#98A49D', textAlign: 'center', marginTop: 18, fontSize: 11 },
 });
