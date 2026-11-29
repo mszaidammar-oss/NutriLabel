@@ -65,7 +65,7 @@ export default function App() {
     const clean = (v) => String(v || '0').replace(/[^0-9.\-]/g, '');
     const name = data.name.replace(/[\r\n"]/g, ' ').slice(0, 30);
     return [
-      'SIZE 50 mm,30 mm',
+      'SIZE 50 mm,40 mm',
       'GAP 2 mm,0 mm',
       'DIRECTION 1',
       'CLS',
@@ -140,7 +140,7 @@ export default function App() {
       <View style={styles.section}>
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>معاينة الملصق</Text>
-          <Text style={styles.muted}>50 × 30 مم</Text>
+          <Text style={styles.muted}>50 × 40 مم</Text>
         </View>
         <View style={styles.sticker}>
           <Text style={styles.stickerName}>{data.name || 'اسم المنتج'}</Text>
