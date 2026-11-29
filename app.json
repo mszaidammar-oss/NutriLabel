@@ -17,6 +17,14 @@
     },
     "plugins": [
       [
+        "expo-build-properties",
+        {
+          "android": {
+            "kotlinVersion": "1.9.25"
+          }
+        }
+      ],
+      [
         "with-rn-bluetooth-classic",
         {
           "peripheralUsageDescription": "NutriLabel uses Bluetooth to connect to your thermal label printer.",
