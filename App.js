@@ -173,7 +173,7 @@ export default function App() {
       'DIRECTION 1',
       'CLS',
       'TEXT ' + x(20) + ',' + y(20) + ',"3",0,' + fx('name') + ',' + fy('name') + ',"' + name + '"',
-      'BAR ' + x(15) + ',' + y(58) + ',' + x(365) + ',' + Math.max(1,y(2)),
+      'BAR ' + x(15) + ',' + y(58) + ',' + Math.max(1,Math.round(350 * layoutScale)) + ',' + Math.max(1,Math.round(2 * layoutScale)),
       'TEXT ' + x(20) + ',' + y(72) + ',"2",0,' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
       'TEXT ' + x(20) + ',' + y(108) + ',"2",0,' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
       'TEXT ' + x(20) + ',' + y(144) + ',"2",0,' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
