@@ -38,6 +38,7 @@ export default function App() {
   const [elementPositions, setElementPositions] = useState(initialPositions);
   const moveElement = (axis, amount) => setElementPositions(old => ({...old,[selectedElement]:{...old[selectedElement],[axis]:Math.max(-12,Math.min(12,(old[selectedElement]?.[axis] || 0)+amount))}}));
   const [fontSizes, setFontSizes] = useState({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});
+  const [showEditorFields, setShowEditorFields] = useState(false);
   const dragStart = useRef(null);
   const dragHandlers = (key) => ({
     onStartShouldSetResponder: () => true,
@@ -279,82 +280,45 @@ export default function App() {
         <Pressable style={styles.toolRow} onPress={() => setPage('library')}><Text style={styles.toolIcon}>▤</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إدارة المجلدات</Text><Text style={styles.deviceAddress}>ترتيب وحفظ الملصقات</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
         <Pressable style={styles.toolRow} onPress={() => setPage('printer')}><Text style={styles.toolIcon}>▣</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إعدادات الطابعة</Text><Text style={styles.deviceAddress}>Bluetooth وTSPL والطباعة</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
       </View>}
-      {page === 'editor' && <>
-      <View style={styles.section}>
-        <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>بيانات المنتج</Text>
-          <Text style={styles.muted}>أدخل القيم لكل ملصق</Text>
+      {page === 'editor' && <View style={styles.editorWorkspace}>
+        <View style={styles.editorTopbar}>
+          <Pressable style={styles.topIcon} onPress={()=>setPage('home')}><Text style={styles.topIconText}>‹</Text></Pressable>
+          <View style={{flex:1,alignItems:'center'}}><Text style={styles.editorTitle}>Create Label</Text><Text style={styles.editorSubtitle}>{data.labelWidth||50}mm × {data.labelHeight||40}mm, 1 Columns</Text></View>
+          <Pressable style={styles.topIcon} onPress={()=>setPage('library')}><Text style={styles.topIconText}>▱</Text></Pressable>
+          <Pressable style={styles.topIcon} onPress={()=>setPage('printer')}><Text style={styles.topIconText}>⋮</Text></Pressable>
         </View>
-        {fields.map(([key, label, numeric]) => (
-          <View key={key} style={styles.field}>
-            <Text style={styles.label}>{label}</Text>
-            <TextInput
-              style={styles.input}
-              value={data[key]}
-              onChangeText={(v) => setData((old) => ({ ...old, [key]: v }))}
-              placeholder={label}
-              placeholderTextColor="#9AA6A0"
-              keyboardType={numeric ? 'decimal-pad' : 'default'}
-              textAlign="right"
-            />
+        <View style={styles.rulerTop}><Text style={styles.rulerText}>0　　　10　　　20　　　30　　　40　　　50 mm</Text></View>
+        <View style={styles.canvasArea}>
+          <View style={styles.rulerSide}><Text style={styles.rulerVertical}>0\n\n10\n\n20\n\n30\n\n40</Text></View>
+          <View style={[styles.sticker,styles.editorSticker,{aspectRatio:(Number(data.labelWidth)||50)/(Number(data.labelHeight)||40),padding:12*Math.min((Number(data.labelWidth)||50)/50,(Number(data.labelHeight)||40)/40)}]}>
+            <Pressable {...dragHandlers('name')} style={[selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text style={[styles.stickerName,{fontSize:18*fontSizes.name}]}>{data.name||'اسم المنتج'}</Text></Pressable>
+            <View style={styles.rule}/>
+            {[
+              ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
+            ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
           </View>
-        ))}
-      </View>
-
-      <View style={styles.section}>
-        <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>تعديل حجم الملصق</Text>
-          <Text style={styles.muted}>بالمليمتر</Text>
         </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>العرض (20–100 مم)</Text>
-          <TextInput style={styles.input} value={data.labelWidth} onChangeText={(v) => setData((old) => ({ ...old, labelWidth: v.replace(/[^0-9]/g, '') }))} keyboardType="number-pad" placeholder="50" textAlign="right" />
+        <Text style={styles.canvasHint}>المعاينة بمقاس الملصق · اضغط على النص واسحبه لتغيير مكانه</Text>
+        <View style={styles.editorActionBar}>
+          <Pressable style={styles.editorAction} onPress={()=>setShowEditorFields(v=>!v)}><Text style={styles.editorActionIcon}>▦</Text><Text style={styles.editorActionText}>Module</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={()=>setData(old=>({...old,[selectedElement]:''}))}><Text style={styles.editorActionIcon}>▤</Text><Text style={styles.editorActionText}>Delete</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={()=>{setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}));setFontSizes(old=>({...old,[selectedElement]:1}));}}><Text style={styles.editorActionIcon}>↶</Text><Text style={styles.editorActionText}>Reset</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={()=>setData(old=>({...old,copies:String(Math.min(1000,(parseInt(old.copies,10)||1)+1))}))}><Text style={styles.editorActionIcon}>▧</Text><Text style={styles.editorActionText}>Multiple</Text></Pressable>
         </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>الارتفاع (15–150 مم)</Text>
-          <TextInput style={styles.input} value={data.labelHeight} onChangeText={(v) => setData((old) => ({ ...old, labelHeight: v.replace(/[^0-9]/g, '') }))} keyboardType="number-pad" placeholder="40" textAlign="right" />
+        <View style={styles.editorToolsGrid}>
+          { [['T','Text','fields'],['▥','Bar Code','barcode'],['▦','QR Code','qr'],['▢','Graphical','graphic'],['⌘','Icon','icon'],['☰','Line','line'],['▦','Table','table'],['X','Excel','excel']].map(([ico,label,key])=><Pressable key={key} style={styles.editorTool} onPress={()=>key==='fields'?setShowEditorFields(v=>!v):Alert.alert(label,'هذه الأداة سنضيفها في تحديث لاحق.')}><Text style={styles.editorToolIcon}>{ico}</Text><Text style={styles.editorToolLabel}>{label}</Text></Pressable>)}
         </View>
-        <View style={styles.field}><Text style={styles.label}>عدد النسخ (1–1000)</Text><TextInput style={styles.input} value={data.copies} onChangeText={v=>setData(old=>({...old,copies:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad" textAlign="right" /></View>
-        <View style={styles.field}><Text style={styles.label}>حجم الخط للطباعة (1–3)</Text><TextInput style={styles.input} value={data.fontScale} onChangeText={v=>setData(old=>({...old,fontScale:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad" textAlign="right" /></View>
-        <Text style={styles.hint}>المقاس الافتراضي 50 × 40 مم. تكبير الخط قد يحتاج مساحة ملصق أكبر.</Text>
-      </View>
-
-      <View style={styles.section}>
-        <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>معاينة الملصق</Text>
-          <Text style={styles.muted}>{data.labelWidth || 50} × {data.labelHeight || 40} مم</Text>
+        {showEditorFields&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>بيانات الملصق</Text>
+          {fields.map(([key,label,numeric])=><View key={key} style={styles.field}><Text style={styles.label}>{label}</Text><TextInput style={styles.input} value={data[key]} onChangeText={v=>setData(old=>({...old,[key]:v}))} placeholder={label} keyboardType={numeric?'decimal-pad':'default'} textAlign="right"/></View>)}
+          <View style={styles.field}><Text style={styles.label}>العرض (مم)</Text><TextInput style={styles.input} value={data.labelWidth} onChangeText={v=>setData(old=>({...old,labelWidth:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad"/></View>
+          <View style={styles.field}><Text style={styles.label}>الارتفاع (مم)</Text><TextInput style={styles.input} value={data.labelHeight} onChangeText={v=>setData(old=>({...old,labelHeight:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad"/></View>
+          <View style={styles.field}><Text style={styles.label}>عدد النسخ</Text><TextInput style={styles.input} value={data.copies} onChangeText={v=>setData(old=>({...old,copies:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad"/></View>
+        </View>}
+        <View style={styles.editorFontPanel}><Text style={styles.editorFontTitle}>حجم العنصر المحدد: {({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]}</Text>
+          <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Text style={styles.editorFontValue}>{fontSizes[selectedElement].toFixed(1)}×</Text><Pressable style={styles.fontButton} onPress={()=>changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable><Pressable style={styles.fontButton} onPress={resetFontSize}><Text style={styles.resetFontText}>تصفير</Text></Pressable></View>
         </View>
-        <View style={[styles.sticker, { aspectRatio: (Number(data.labelWidth) || 50) / (Number(data.labelHeight) || 40), padding: 12 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>
-          <Pressable {...dragHandlers('name')} onPress={() => { setSelectedFontKey('name'); setSelectedElement('name'); }} style={[selectedFontKey === 'name' ? styles.selectedPreview : null, { transform: [{ translateX: (elementPositions.name?.x || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, { translateY: (elementPositions.name?.y || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }] } ]}><Text style={[styles.stickerName, { fontSize: 18 * fontSizes.name * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40), marginBottom: 8 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{data.name || 'اسم المنتج'}</Text></Pressable>
-          <View style={[styles.rule, { marginBottom: 7 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40), height: Math.max(1, 2 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40)) }]} />
-          {[
-            ['WEIGHT', data.weight, 'g'],
-            ['CALORIES', data.calories, 'kcal'],
-            ['CARB', data.carbs, 'g'],
-            ['PROTEIN', data.protein, 'g'],
-            ['FAT', data.fat, 'g'],
-            ['FIBER', data.fiber, 'g'],
-          ].map(([label, value, unit], i) => { const key = ['weight','calories','carbs','protein','fat','fiber'][i]; return (
-            <Pressable style={[styles.previewRow, { paddingVertical: 4 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, selectedFontKey === key && styles.selectedPreview]} key={label} onPress={() => { setSelectedFontKey(key); setSelectedElement(key); }} {...dragHandlers(key)} style={[styles.previewRow, { paddingVertical: 4 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, selectedFontKey === key && styles.selectedPreview, { transform: [{ translateX: (elementPositions[key]?.x || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, { translateY: (elementPositions[key]?.y || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }] }]}>
-              <Text style={[styles.previewValue, { fontSize: 13 * fontSizes[key] * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{value || '0'} {unit}</Text>
-              <Text style={[styles.previewLabel, { fontSize: 13 * fontSizes[key] * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{label}</Text>
-            </Pressable>
-          ); })}
-        </View>
-        <View style={styles.movePanel}>
-          <Text style={styles.moveTitle}>اسحب النص بإصبعك داخل المعاينة</Text>
-          <Text style={styles.hint}>المس العنصر واسحبه للمكان المناسب. أو استخدم الأسهم للتحريك الدقيق. التعديلات تُرسل للطباعة أيضاً.</Text>
-          <View style={styles.elementChips}>
-            {['name','weight','calories','carbs','protein','fat','fiber'].map(key => <Pressable key={key} onPress={() => { setSelectedElement(key); setSelectedFontKey(key); }} style={[styles.elementChip,selectedElement===key&&styles.elementChipActive]}><Text style={[styles.elementChipText,selectedElement===key&&styles.elementChipTextActive]}>{({name:'الاسم',weight:'الوزن',calories:'السعرات',carbs:'الكارب',protein:'البروتين',fat:'الدهون',fiber:'الألياف'})[key]}</Text></Pressable>)}
-          </View>
-          <View style={styles.movePad}><Pressable style={styles.moveButton} onPress={() => moveElement('y',-1)}><Text style={styles.moveButtonText}>↑</Text></Pressable><View style={styles.moveMiddle}><Pressable style={styles.moveButton} onPress={() => moveElement('x',-1)}><Text style={styles.moveButtonText}>←</Text></Pressable><Pressable style={styles.moveButton} onPress={() => moveElement('y',1)}><Text style={styles.moveButtonText}>↓</Text></Pressable><Pressable style={styles.moveButton} onPress={() => moveElement('x',1)}><Text style={styles.moveButtonText}>→</Text></Pressable></View></View>
-          <Text style={styles.moveReadout}>أفقي {elementPositions[selectedElement]?.x||0} مم • عمودي {elementPositions[selectedElement]?.y||0} مم</Text>
-          <Pressable onPress={() => setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}))}><Text style={styles.folderAction}>إعادة العنصر لمكانه الأصلي</Text></Pressable>
-        </View>
-        <View style={styles.fontControls}><Text style={styles.fontHint}>النص المحدد: {({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]} — الحجم {fontSizes[selectedElement].toFixed(1)}×</Text><View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={() => changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Pressable style={styles.fontButton} onPress={() => changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable><Pressable style={[styles.fontButton,{backgroundColor:'#65756B'}]} onPress={resetFontSize}><Text style={{color:'#FFFFFF',fontSize:13,fontWeight:'900'}}>تصفير</Text></Pressable></View><Text style={styles.hint}>الحجم الأصلي لكل عنصر = 1.0×</Text></View>
-      </View>
-
-      </>}
+        <View style={styles.editorBottomBar}><Pressable style={styles.bottomTool} onPress={saveSticker}><Text style={styles.bottomToolIcon}>▣</Text><Text style={styles.bottomToolText}>Save</Text></Pressable><Pressable style={styles.printCircle} onPress={print} disabled={busy}><Text style={styles.printCircleText}>{busy?'…':'▣'}</Text></Pressable><Pressable style={styles.bottomTool} onPress={()=>setPage('printer')}><Text style={styles.bottomToolIcon}>⚙</Text><Text style={styles.bottomToolText}>Set up</Text></Pressable></View>
+      </View>}
       {page === 'library' && <View style={styles.section}>
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>مجلداتي وستيكراتي المحفوظة</Text>
@@ -451,6 +415,19 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  editorWorkspace:{backgroundColor:'#F0F1F3',marginHorizontal:-18,marginTop:-18,padding:0,paddingBottom:18,minHeight:760},
+  editorTopbar:{height:66,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:10,borderBottomWidth:1,borderBottomColor:'#E7E7E7'},
+  topIcon:{width:38,height:42,alignItems:'center',justifyContent:'center'},topIconText:{fontSize:27,color:'#333333'},
+  editorTitle:{fontSize:19,color:'#242424',fontWeight:'500'},editorSubtitle:{fontSize:11,color:'#888888',marginTop:2},
+  rulerTop:{height:32,backgroundColor:'#FAFAFA',justifyContent:'center',paddingLeft:12,borderBottomWidth:1,borderColor:'#DADADA'},rulerText:{fontSize:10,color:'#777777'},
+  canvasArea:{flexDirection:'row',alignItems:'stretch',paddingRight:8,paddingTop:4,minHeight:310},rulerSide:{width:30,alignItems:'center',backgroundColor:'#FAFAFA'},rulerVertical:{fontSize:10,color:'#777777',lineHeight:54,textAlign:'center'},
+  editorSticker:{flex:1,alignSelf:'flex-start',minHeight:235,elevation:1,borderColor:'#E2E2E2',borderWidth:1},
+  canvasHint:{fontSize:11,color:'#737373',textAlign:'center',paddingVertical:10},
+  editorActionBar:{backgroundColor:'#FFFFFF',flexDirection:'row',justifyContent:'space-around',paddingVertical:12,marginTop:8},editorAction:{alignItems:'center',minWidth:62},editorActionIcon:{fontSize:23,color:'#777777'},editorActionText:{fontSize:10,color:'#777777',marginTop:3},
+  editorToolsGrid:{backgroundColor:'#FFFFFF',marginTop:10,padding:12,flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'},editorTool:{width:'23%',alignItems:'center',paddingVertical:12,marginBottom:4},editorToolIcon:{width:54,height:54,textAlign:'center',textAlignVertical:'center',backgroundColor:'#F6F6F6',borderRadius:9,fontSize:29,color:'#444444',overflow:'hidden'},editorToolLabel:{fontSize:11,color:'#555555',marginTop:7},
+  editorFieldsPanel:{backgroundColor:'#FFFFFF',padding:14,marginTop:10},editorFontPanel:{backgroundColor:'#FFFFFF',padding:13,marginTop:10},editorFontTitle:{fontSize:13,color:'#333333',fontWeight:'800',textAlign:'center'},editorFontValue:{fontSize:16,color:'#333333',fontWeight:'800',alignSelf:'center',minWidth:42,textAlign:'center'},resetFontText:{color:'#FFFFFF',fontSize:12,fontWeight:'800'},
+  editorBottomBar:{backgroundColor:'#FFFFFF',marginTop:10,paddingVertical:10,paddingHorizontal:28,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},bottomTool:{alignItems:'center',minWidth:58},bottomToolIcon:{fontSize:25,color:'#555555'},bottomToolText:{fontSize:11,color:'#666666',marginTop:3},printCircle:{width:58,height:58,borderRadius:29,backgroundColor:'#0789E8',alignItems:'center',justifyContent:'center',elevation:3},printCircleText:{fontSize:27,color:'#FFFFFF'},
+
   screen: { flex: 1, backgroundColor: '#F3F6F4' },
   content: { padding: 18, paddingBottom: 40 },
   header: { backgroundColor: '#16A34A', borderRadius: 20, padding: 22, marginBottom: 18 },
