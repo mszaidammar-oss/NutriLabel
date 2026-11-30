@@ -16,6 +16,7 @@
       ],
       "label": "CALORIES GRAM",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#16A34A"
       }
     },
@@ -43,7 +44,10 @@
     },
     "owner": "zaid11s-team",
     "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
       "backgroundColor": "#16A34A"
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }
