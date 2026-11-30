@@ -30,6 +30,10 @@ export default function App() {
   const [activeFolder, setActiveFolder] = useState('all');
   const [renamingFolderId, setRenamingFolderId] = useState(null);
   const [renamingFolderName, setRenamingFolderName] = useState('');
+  const [page, setPage] = useState('home');
+  const [selectedFontKey, setSelectedFontKey] = useState('name');
+  const [fontSizes, setFontSizes] = useState({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});
+  const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedFontKey]:Math.min(3,Math.max(0.5,Number((old[selectedFontKey]+delta).toFixed(1))))}));
 
   useEffect(() => {
     AsyncStorage.getItem('nutrilabel_saved_stickers').then((raw) => {
@@ -200,8 +204,10 @@ export default function App() {
       <View style={styles.header}>
         <Text style={styles.brand}>CALORIES GRAM</Text>
         <Text style={styles.subtitle}>ملصقاتك الغذائية… جاهزة للطباعة</Text>
+        <Pressable style={styles.headerNav} onPress={() => setPage(page === 'home' ? 'folders' : 'home')}><Text style={styles.headerNavText}>{page === 'home' ? 'المجلدات  ›' : '‹ الرئيسية'}</Text></Pressable>
       </View>
 
+      {page === 'home' && <>
       <View style={styles.section}>
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>بيانات المنتج</Text>
@@ -265,9 +271,10 @@ export default function App() {
         </View>
       </View>
 
-      <View style={styles.section}>
+      </>}
+      {page === 'folders' && <View style={styles.section}>
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>مجلدات وستيكراتي المحفوظة</Text>
+          <Text style={styles.sectionTitle}>مجلداتي وستيكراتي المحفوظة</Text>
           <Text style={styles.muted}>{saved.length} تصميم</Text>
         </View>
 <View style={styles.field}><Text style={styles.label}>إنشاء مجلد جديد</Text><TextInput style={styles.input} value={folderName} onChangeText={setFolderName} placeholder="مثلاً: السلطات" textAlign="right" /></View>
@@ -292,6 +299,8 @@ export default function App() {
         ))}
       </View>
 
+      </View>}
+      {page === 'home' && <>
       <View style={styles.section}>
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>الطابعة والبلوتوث</Text>
@@ -320,6 +329,7 @@ export default function App() {
         {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.printText}>طباعة الملصق</Text>}
       </Pressable>
       <Text style={styles.footer}>CALORIES GRAM • إصدار أندرويد</Text>
+      </>}
     </ScrollView>
   );
 }
@@ -328,6 +338,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#F3F6F4' },
   content: { padding: 18, paddingBottom: 40 },
   header: { backgroundColor: '#16A34A', borderRadius: 20, padding: 22, marginBottom: 18 },
+  headerNav: { alignSelf: 'flex-end', marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
+  headerNavText: { color: '#166534', fontWeight: '900', fontSize: 14 },
   brand: { color: '#FFFFFF', fontSize: 30, fontWeight: '800', textAlign: 'center' },
   subtitle: { color: '#C9DED5', textAlign: 'center', marginTop: 7, fontSize: 14 },
   section: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16, marginBottom: 16, elevation: 2 },
@@ -338,6 +350,11 @@ const styles = StyleSheet.create({
   label: { color: '#42534B', fontSize: 13, fontWeight: '700', marginBottom: 6, textAlign: 'right' },
   input: { backgroundColor: '#F5F8F6', borderWidth: 1, borderColor: '#E2EAE5', borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: '#193A30', fontSize: 15 },
   sticker: { borderWidth: 1.5, borderColor: '#1C2A24', padding: 12, backgroundColor: '#FFFFFF' },
+  selectedPreview: { backgroundColor: '#E4F6EA', borderWidth: 1, borderColor: '#16A34A', borderRadius: 5 },
+  fontControls: { backgroundColor: '#EAF5EE', borderRadius: 12, padding: 12, marginTop: 10, marginBottom: 14 },
+  fontButtons: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 10 },
+  fontButton: { backgroundColor: '#187448', borderRadius: 10, minWidth: 58, alignItems: 'center', paddingVertical: 7 },
+  fontButtonText: { color: '#FFFFFF', fontSize: 24, fontWeight: '900' },
   stickerName: { color: '#111111', fontSize: 18, fontWeight: '900', textAlign: 'center', marginBottom: 8 },
   rule: { height: 2, backgroundColor: '#222222', marginBottom: 7 },
   previewRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 0.6, borderBottomColor: '#D6D6D6' },
