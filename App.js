@@ -163,8 +163,10 @@ export default function App() {
     const y = (n) => Math.round(offsetY + n * layoutScale);
     const globalFontScale = 1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25;
     const font = (key) => Math.min(3, Math.max(0.5, (Number(fontSizes[key]) || 1) * (key === 'name' ? 1 : globalFontScale)));
-    const fx = (key) => Math.max(1, Math.round(layoutScale * font(key)));
-    const fy = (key) => Math.max(1, Math.round(layoutScale * font(key)));
+    // TSPL built-in font 1 is compact; enlarge it asymmetrically
+    // so nutrition rows are readable while long labels still fit 50 mm stock.
+    const fx = (key) => Math.max(1, Math.round(layoutScale * font(key) * (key === 'name' ? 1 : 2)));
+    const fy = (key) => Math.max(1, Math.round(layoutScale * font(key) * (key === 'name' ? 1 : 3)));
     return [
       'SIZE ' + width + ' mm,' + height + ' mm',
       'GAP ' + Math.min(10, Math.max(0, Number(data.labelGap) || 0)) + ' mm,0 mm',
@@ -174,12 +176,12 @@ export default function App() {
       'CLS',
       'TEXT ' + x(20) + ',' + y(20) + ',"3",0,' + fx('name') + ',' + fy('name') + ',"' + name + '"',
       'BAR ' + x(15) + ',' + y(58) + ',' + Math.max(1,Math.round(350 * layoutScale)) + ',' + Math.max(1,Math.round(2 * layoutScale)),
-      'TEXT ' + x(20) + ',' + y(72) + ',"2",0,' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
-      'TEXT ' + x(20) + ',' + y(108) + ',"2",0,' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
-      'TEXT ' + x(20) + ',' + y(144) + ',"2",0,' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
-      'TEXT ' + x(20) + ',' + y(180) + ',"2",0,' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
-      'TEXT ' + x(20) + ',' + y(216) + ',"2",0,' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
-      'TEXT ' + x(20) + ',' + y(252) + ',"2",0,' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
+      'TEXT ' + x(20) + ',' + y(72) + ',"1",0,' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
+      'TEXT ' + x(20) + ',' + y(112) + ',"1",0,' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
+      'TEXT ' + x(20) + ',' + y(152) + ',"1",0,' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
+      'TEXT ' + x(20) + ',' + y(192) + ',"1",0,' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
+      'TEXT ' + x(20) + ',' + y(232) + ',"1",0,' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
+      'TEXT ' + x(20) + ',' + y(272) + ',"1",0,' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
       'PRINT ' + Math.min(1000, Math.max(1, parseInt(data.copies, 10) || 1)) + ',1',
       ''
     ].join('\r\n');
