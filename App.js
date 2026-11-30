@@ -151,22 +151,22 @@ export default function App() {
     const sy = height / 40;
     const x = (n) => Math.round(n * sx);
     const y = (n) => Math.round(n * sy);
-    const font = Math.min(3, Math.max(1, Number(data.fontScale) || 1));
-    const fx = Math.max(1, Math.round(sx * font));
-    const fy = Math.max(1, Math.round(sy * font));
+    const font = (key) => Math.min(3, Math.max(0.5, Number(fontSizes[key]) || 1));
+    const fx = (key) => Math.max(1, Math.round(sx * font(key)));
+    const fy = (key) => Math.max(1, Math.round(sy * font(key)));
     return [
       'SIZE ' + width + ' mm,' + height + ' mm',
       'GAP 2 mm,0 mm',
       'DIRECTION 1',
       'CLS',
-      'TEXT ' + x(20) + ',' + y(20) + ',"3",0,' + fx + ',' + fy + ',"' + name + '"',
+      'TEXT ' + x(20) + ',' + y(20) + ',"3",0,' + fx('name') + ',' + fy('name') + ',"' + name + '"',
       'BAR ' + x(15) + ',' + y(58) + ',' + x(365) + ',' + Math.max(1,y(2)),
-      'TEXT ' + x(20) + ',' + y(72) + ',"2",0,' + fx + ',' + fy + ',"الوزن: ' + clean(data.weight) + ' g"',
-      'TEXT ' + x(20) + ',' + y(105) + ',"2",0,' + fx + ',' + fy + ',"السعرات: ' + clean(data.calories) + ' kcal"',
-      'TEXT ' + x(20) + ',' + y(138) + ',"2",0,' + fx + ',' + fy + ',"كارب: ' + clean(data.carbs) + ' g"',
-      'TEXT ' + x(20) + ',' + y(171) + ',"2",0,' + fx + ',' + fy + ',"بروتين: ' + clean(data.protein) + ' g"',
-      'TEXT ' + x(20) + ',' + y(204) + ',"2",0,' + fx + ',' + fy + ',"دهون: ' + clean(data.fat) + ' g"',
-      'TEXT ' + x(20) + ',' + y(237) + ',"2",0,' + fx + ',' + fy + ',"ألياف: ' + clean(data.fiber) + ' g"',
+      'TEXT ' + x(20) + ',' + y(72) + ',"2",0,' + fx('weight') + ',' + fy('weight') + ',"الوزن: ' + clean(data.weight) + ' g"',
+      'TEXT ' + x(20) + ',' + y(105) + ',"2",0,' + fx('calories') + ',' + fy('calories') + ',"السعرات: ' + clean(data.calories) + ' kcal"',
+      'TEXT ' + x(20) + ',' + y(138) + ',"2",0,' + fx('carbs') + ',' + fy('carbs') + ',"كارب: ' + clean(data.carbs) + ' g"',
+      'TEXT ' + x(20) + ',' + y(171) + ',"2",0,' + fx('protein') + ',' + fy('protein') + ',"بروتين: ' + clean(data.protein) + ' g"',
+      'TEXT ' + x(20) + ',' + y(204) + ',"2",0,' + fx('fat') + ',' + fy('fat') + ',"دهون: ' + clean(data.fat) + ' g"',
+      'TEXT ' + x(20) + ',' + y(237) + ',"2",0,' + fx('fiber') + ',' + fy('fiber') + ',"ألياف: ' + clean(data.fiber) + ' g"',
       'PRINT ' + Math.min(1000, Math.max(1, parseInt(data.copies, 10) || 1)) + ',1',
       ''
     ].join('\r\n');
@@ -253,7 +253,7 @@ export default function App() {
           <Text style={styles.muted}>{data.labelWidth || 50} × {data.labelHeight || 40} مم</Text>
         </View>
         <View style={[styles.sticker, { aspectRatio: (Number(data.labelWidth) || 50) / (Number(data.labelHeight) || 40) }]}>
-          <Text style={[styles.stickerName, { fontSize: 18 * Math.min(3, Math.max(1, Number(data.fontScale) || 1)) }]}>{data.name || 'اسم المنتج'}</Text>
+          <Pressable onPress={() => setSelectedFontKey('name')} style={selectedFontKey === 'name' ? styles.selectedPreview : null}><Text style={[styles.stickerName, { fontSize: 18 * fontSizes.name }]}>{data.name || 'اسم المنتج'}</Text></Pressable>
           <View style={styles.rule} />
           {[
             ['الوزن', data.weight, 'غ'],
@@ -262,12 +262,12 @@ export default function App() {
             ['البروتين', data.protein, 'غ'],
             ['الدهون', data.fat, 'غ'],
             ['الألياف', data.fiber, 'غ'],
-          ].map(([label, value, unit]) => (
-            <View style={styles.previewRow} key={label}>
-              <Text style={[styles.previewValue, { fontSize: 13 * Math.min(3, Math.max(1, Number(data.fontScale) || 1)) }]}>{value || '0'} {unit}</Text>
-              <Text style={[styles.previewLabel, { fontSize: 13 * Math.min(3, Math.max(1, Number(data.fontScale) || 1)) }]}>{label}</Text>
-            </View>
-          ))}
+          ].map(([label, value, unit], i) => { const key = ['weight','calories','carbs','protein','fat','fiber'][i]; return (
+            <Pressable style={[styles.previewRow, selectedFontKey === key && styles.selectedPreview]} key={label} onPress={() => setSelectedFontKey(key)}>
+              <Text style={[styles.previewValue, { fontSize: 13 * fontSizes[key] }]}>{value || '0'} {unit}</Text>
+              <Text style={[styles.previewLabel, { fontSize: 13 * fontSizes[key] }]}>{label}</Text>
+            </Pressable>
+          ); })}
         </View>
       </View>
 
@@ -350,6 +350,7 @@ const styles = StyleSheet.create({
   label: { color: '#42534B', fontSize: 13, fontWeight: '700', marginBottom: 6, textAlign: 'right' },
   input: { backgroundColor: '#F5F8F6', borderWidth: 1, borderColor: '#E2EAE5', borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: '#193A30', fontSize: 15 },
   sticker: { borderWidth: 1.5, borderColor: '#1C2A24', padding: 12, backgroundColor: '#FFFFFF' },
+  fontHint: { color: '#245B40', textAlign: 'center', fontWeight: '700' },
   selectedPreview: { backgroundColor: '#E4F6EA', borderWidth: 1, borderColor: '#16A34A', borderRadius: 5 },
   fontControls: { backgroundColor: '#EAF5EE', borderRadius: 12, padding: 12, marginTop: 10, marginBottom: 14 },
   fontButtons: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 10 },
