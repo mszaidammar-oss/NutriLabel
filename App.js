@@ -6,6 +6,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
 
+const initialPositions = {name:{x:0,y:0},weight:{x:0,y:0},calories:{x:0,y:0},carbs:{x:0,y:0},protein:{x:0,y:0},fat:{x:0,y:0},fiber:{x:0,y:0}};
 const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '', labelWidth: '50', labelHeight: '40', copies: '1', fontScale: '1', printDensity: '8', printSpeed: '4', labelGap: '2' };
 const fields = [
   ['name', 'اسم المنتج', false],
@@ -33,6 +34,9 @@ export default function App() {
   const [renamingFolderName, setRenamingFolderName] = useState('');
   const [page, setPage] = useState('home');
   const [selectedFontKey, setSelectedFontKey] = useState('name');
+  const [selectedElement, setSelectedElement] = useState('name');
+  const [elementPositions, setElementPositions] = useState(initialPositions);
+  const moveElement = (axis, amount) => setElementPositions(old => ({...old,[selectedElement]:{...old[selectedElement],[axis]:Math.max(-12,Math.min(12,(old[selectedElement]?.[axis] || 0)+amount))}}));
   const [fontSizes, setFontSizes] = useState({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});
   const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedFontKey]:Math.min(3,Math.max(0.5,Number((old[selectedFontKey]+delta).toFixed(1))))}));
 
@@ -82,7 +86,7 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data }, folderId: activeFolder === 'all' ? (saved.find(x=>x.id===editingId)?.folderId || null) : (activeFolder === 'none' ? null : activeFolder), createdAt: new Date().toISOString() };
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions }, folderId: activeFolder === 'all' ? (saved.find(x=>x.id===editingId)?.folderId || null) : (activeFolder === 'none' ? null : activeFolder), createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
@@ -161,6 +165,8 @@ export default function App() {
     const offsetY = Math.round((height * 8 - 320 * layoutScale) / 2);
     const x = (n) => Math.round(offsetX + n * layoutScale);
     const y = (n) => Math.round(offsetY + n * layoutScale);
+    const px = (key, base) => x(base + (elementPositions[key]?.x || 0) * 8);
+    const py = (key, base) => y(base + (elementPositions[key]?.y || 0) * 8);
     const globalFontScale = 1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25;
     const font = (key) => Math.min(3, Math.max(0.5, (Number(fontSizes[key]) || 1) * (key === 'name' ? 1 : globalFontScale)));
     // Keep the nutrition rows at their tested size; keep the product name
@@ -174,14 +180,14 @@ export default function App() {
       'DENSITY ' + Math.min(15, Math.max(0, Number(data.printDensity) || 8)),
       'DIRECTION 1',
       'CLS',
-      'TEXT ' + x(20) + ',' + y(8) + ',"3",0,' + fx('name') + ',' + fy('name') + ',"' + name + '"',
+      'TEXT ' + px('name',20) + ',' + py('name',8) + ',"3",0,' + fx('name') + ',' + fy('name') + ',"' + name + '"',
       'BAR ' + x(15) + ',' + y(60) + ',' + Math.max(1,Math.round(350 * layoutScale)) + ',' + Math.max(1,Math.round(2 * layoutScale)),
-      'TEXT ' + x(20) + ',' + y(76) + ',"1",0,' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
-      'TEXT ' + x(20) + ',' + y(120) + ',"1",0,' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
-      'TEXT ' + x(20) + ',' + y(164) + ',"1",0,' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
-      'TEXT ' + x(20) + ',' + y(208) + ',"1",0,' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
-      'TEXT ' + x(20) + ',' + y(252) + ',"1",0,' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
-      'TEXT ' + x(20) + ',' + y(296) + ',"1",0,' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
+      'TEXT ' + px('weight',20) + ',' + py('weight',76) + ',"1",0,' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
+      'TEXT ' + px('calories',20) + ',' + py('calories',120) + ',"1",0,' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
+      'TEXT ' + px('carbs',20) + ',' + py('carbs',164) + ',"1",0,' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
+      'TEXT ' + px('protein',20) + ',' + py('protein',208) + ',"1",0,' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
+      'TEXT ' + px('fat',20) + ',' + py('fat',252) + ',"1",0,' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
+      'TEXT ' + px('fiber',20) + ',' + py('fiber',296) + ',"1",0,' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
       'PRINT ' + Math.min(1000, Math.max(1, parseInt(data.copies, 10) || 1)) + ',1',
       ''
     ].join('\r\n');
@@ -245,7 +251,7 @@ export default function App() {
           <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><Text style={styles.quickIcon}>⌘</Text><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
         </View>
         <Text style={styles.homeSectionTitle}>آخر التصاميم</Text>
-        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(item.id); setPage('editor'); }}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
+        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setEditingId(item.id); setPage('editor'); }}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
       </View>}
       {page === 'tools' && <View style={styles.section}>
         <Text style={styles.sectionTitle}>مركز الأدوات</Text>
@@ -316,6 +322,16 @@ export default function App() {
             </Pressable>
           ); })}
         </View>
+        <View style={styles.movePanel}>
+          <Text style={styles.moveTitle}>تحريك العناصر داخل الملصق</Text>
+          <Text style={styles.hint}>اختر العنصر ثم حرّكه خطوة بخطوة. كل خطوة = 1 مم، والحركة تنعكس على الطباعة.</Text>
+          <View style={styles.elementChips}>
+            {['name','weight','calories','carbs','protein','fat','fiber'].map(key => <Pressable key={key} onPress={() => setSelectedElement(key)} style={[styles.elementChip,selectedElement===key&&styles.elementChipActive]}><Text style={[styles.elementChipText,selectedElement===key&&styles.elementChipTextActive]}>{({name:'الاسم',weight:'الوزن',calories:'السعرات',carbs:'الكارب',protein:'البروتين',fat:'الدهون',fiber:'الألياف'})[key]}</Text></Pressable>)}
+          </View>
+          <View style={styles.movePad}><Pressable style={styles.moveButton} onPress={() => moveElement('y',-1)}><Text style={styles.moveButtonText}>↑</Text></Pressable><View style={styles.moveMiddle}><Pressable style={styles.moveButton} onPress={() => moveElement('x',-1)}><Text style={styles.moveButtonText}>←</Text></Pressable><Pressable style={styles.moveButton} onPress={() => moveElement('y',1)}><Text style={styles.moveButtonText}>↓</Text></Pressable><Pressable style={styles.moveButton} onPress={() => moveElement('x',1)}><Text style={styles.moveButtonText}>→</Text></Pressable></View></View>
+          <Text style={styles.moveReadout}>أفقي {elementPositions[selectedElement]?.x||0} مم • عمودي {elementPositions[selectedElement]?.y||0} مم</Text>
+          <Pressable onPress={() => setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}))}><Text style={styles.folderAction}>إعادة العنصر لمكانه الأصلي</Text></Pressable>
+        </View>
         <View style={styles.fontControls}><Text style={styles.fontHint}>النص المحدد: {({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedFontKey]} — الحجم {fontSizes[selectedFontKey].toFixed(1)}</Text><View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={() => changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Pressable style={styles.fontButton} onPress={() => changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable></View></View>
       </View>
 
@@ -342,7 +358,7 @@ export default function App() {
               <Text style={styles.deviceAddress}>اضغط لفتح وتعديل التصميم</Text>
             </Pressable>
             <View style={styles.folderRow}><Text style={styles.muted}>نقل إلى:</Text><Pressable onPress={()=>moveSticker(item,null)}><Text style={styles.folderAction}>بدون مجلد</Text></Pressable>{folders.map(f=><Pressable key={f.id} onPress={()=>moveSticker(item,f.id)}><Text style={styles.folderAction}>{f.name}</Text></Pressable>)}</View>
-            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); setPage('editor'); }}><Text style={styles.folderAction}>نسخ المنتج</Text></Pressable>
+            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setEditingId(null); setPage('editor'); }}><Text style={styles.folderAction}>نسخ المنتج</Text></Pressable>
             <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
           </View>
         ))}
@@ -370,7 +386,7 @@ export default function App() {
               <Text style={styles.deviceName}>{item.name}</Text>
               <Text style={styles.deviceAddress}>{new Date(item.printedAt).toLocaleString()}</Text>
             </Pressable>
-            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); }}><Text style={styles.folderAction}>فتح</Text></Pressable>
+            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setEditingId(null); }}><Text style={styles.folderAction}>فتح</Text></Pressable>
           </View>
         ))}
       </View>
@@ -431,6 +447,18 @@ const styles = StyleSheet.create({
   label: { color: '#42534B', fontSize: 13, fontWeight: '700', marginBottom: 6, textAlign: 'right' },
   input: { backgroundColor: '#F5F8F6', borderWidth: 1, borderColor: '#E2EAE5', borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: '#193A30', fontSize: 15 },
   sticker: { borderWidth: 1.5, borderColor: '#1C2A24', padding: 12, backgroundColor: '#FFFFFF' },
+  movePanel: { backgroundColor: '#F2F8F4', borderRadius: 13, padding: 12, marginTop: 12 },
+  moveTitle: { color: '#174B35', fontWeight: '900', textAlign: 'right', fontSize: 15 },
+  elementChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  elementChip: { borderWidth: 1, borderColor: '#BBD8C6', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7 },
+  elementChipActive: { backgroundColor: '#147A47', borderColor: '#147A47' },
+  elementChipText: { color: '#315B45', fontSize: 11, fontWeight: '700' },
+  elementChipTextActive: { color: '#FFFFFF' },
+  movePad: { alignItems: 'center', marginTop: 10 },
+  moveMiddle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  moveButton: { width: 42, height: 38, borderRadius: 9, backgroundColor: '#187448', alignItems: 'center', justifyContent: 'center', margin: 3 },
+  moveButtonText: { color: '#FFFFFF', fontSize: 21, fontWeight: '900' },
+  moveReadout: { color: '#42614E', textAlign: 'center', fontSize: 12, marginTop: 8, fontWeight: '700' },
   fontHint: { color: '#245B40', textAlign: 'center', fontWeight: '700' },
   selectedPreview: { backgroundColor: '#E4F6EA', borderWidth: 1, borderColor: '#16A34A', borderRadius: 5 },
   fontControls: { backgroundColor: '#EAF5EE', borderRadius: 12, padding: 12, marginTop: 10, marginBottom: 14 },
