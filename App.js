@@ -156,7 +156,8 @@ export default function App() {
     const sy = height / 40;
     const x = (n) => Math.round(n * sx);
     const y = (n) => Math.round(n * sy);
-    const font = (key) => Math.min(3, Math.max(0.5, Number(fontSizes[key]) || 1));
+    const globalFontScale = 1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25;
+    const font = (key) => Math.min(3, Math.max(0.5, (Number(fontSizes[key]) || 1) * (key === 'name' ? 1 : globalFontScale)));
     const fx = (key) => Math.max(1, Math.round(sx * font(key)));
     const fy = (key) => Math.max(1, Math.round(sy * font(key)));
     return [
@@ -169,11 +170,11 @@ export default function App() {
       'TEXT ' + x(20) + ',' + y(20) + ',"3",0,' + fx('name') + ',' + fy('name') + ',"' + name + '"',
       'BAR ' + x(15) + ',' + y(58) + ',' + x(365) + ',' + Math.max(1,y(2)),
       'TEXT ' + x(20) + ',' + y(72) + ',"2",0,' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
-      'TEXT ' + x(20) + ',' + y(105) + ',"2",0,' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
-      'TEXT ' + x(20) + ',' + y(138) + ',"2",0,' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
-      'TEXT ' + x(20) + ',' + y(171) + ',"2",0,' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
-      'TEXT ' + x(20) + ',' + y(204) + ',"2",0,' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
-      'TEXT ' + x(20) + ',' + y(237) + ',"2",0,' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
+      'TEXT ' + x(20) + ',' + y(108) + ',"2",0,' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
+      'TEXT ' + x(20) + ',' + y(144) + ',"2",0,' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
+      'TEXT ' + x(20) + ',' + y(180) + ',"2",0,' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
+      'TEXT ' + x(20) + ',' + y(216) + ',"2",0,' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
+      'TEXT ' + x(20) + ',' + y(252) + ',"2",0,' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
       'PRINT ' + Math.min(1000, Math.max(1, parseInt(data.copies, 10) || 1)) + ',1',
       ''
     ].join('\r\n');
@@ -275,7 +276,7 @@ export default function App() {
             ['FIBER', data.fiber, 'g'],
           ].map(([label, value, unit], i) => { const key = ['weight','calories','carbs','protein','fat','fiber'][i]; return (
             <Pressable style={[styles.previewRow, selectedFontKey === key && styles.selectedPreview]} key={label} onPress={() => setSelectedFontKey(key)}>
-              <Text style={[styles.previewValue, { fontSize: 13 * fontSizes[key] }]}>{value || '0'} {unit}</Text>
+              <Text style={[styles.previewValue, { fontSize: 13 * fontSizes[key] * (1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25) }]}>{value || '0'} {unit}</Text>
               <Text style={[styles.previewLabel, { fontSize: 13 * fontSizes[key] }]}>{label}</Text>
             </Pressable>
           ); })}
