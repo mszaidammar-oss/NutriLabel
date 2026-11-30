@@ -39,6 +39,41 @@ export default function App() {
   const moveElement = (axis, amount) => setElementPositions(old => ({...old,[selectedElement]:{...old[selectedElement],[axis]:Math.max(-12,Math.min(12,(old[selectedElement]?.[axis] || 0)+amount))}}));
   const [fontSizes, setFontSizes] = useState({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});
   const [showEditorFields, setShowEditorFields] = useState(false);
+  const [customElements, setCustomElements] = useState([]);
+  const [lockedElements, setLockedElements] = useState({});
+  const [fontFamilies, setFontFamilies] = useState({});
+  const [newText, setNewText] = useState('');
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const foodEmojis = ['🍗','🍚','🥗','🥑','🍎','🥦','🥕','🍅','🍳','🥩','🍝','🍞','🧀','🍓','🍌','🍕'];
+  const fontOptions = [{label:'عادي',face:'1'},{label:'سميك',face:'2'},{label:'كلاسيكي',face:'3'},{label:'رفيع',face:'4'}];
+  const addCustomElement = (type, value, orientation='h') => {
+    const id = 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000);
+    const item = {id,type,text:value || 'نص جديد',emoji:type==='emoji'?value:'',orientation,length:24};
+    setCustomElements(old=>[...old,item]);
+    setElementPositions(old=>({...old,[id]:{x:0,y:0}}));
+    setFontSizes(old=>({...old,[id]:1}));
+    setSelectedElement(id); setSelectedFontKey(id);
+  };
+  const duplicateSelected = () => {
+    const item=customElements.find(x=>x.id===selectedElement);
+    if(!item){Alert.alert('نسخ العنصر','يمكن نسخ النصوص والخطوط والإيموجي المضافة.');return;}
+    const id='item_'+Date.now();
+    setCustomElements(old=>[...old,{...item,id}]);
+    setElementPositions(old=>({...old,[id]:{x:(old[selectedElement]?.x||0)+2,y:(old[selectedElement]?.y||0)+2}}));
+    setFontSizes(old=>({...old,[id]:fontSizes[selectedElement]||1}));
+    setSelectedElement(id);setSelectedFontKey(id);
+  };
+  const deleteSelected = () => {
+    if(customElements.some(x=>x.id===selectedElement)){
+      setCustomElements(old=>old.filter(x=>x.id!==selectedElement));
+      setSelectedElement('name');setSelectedFontKey('name');
+    } else setData(old=>({...old,[selectedElement]:''}));
+  };
+  const toggleLockSelected = () => setLockedElements(old=>({...old,[selectedElement]:!old[selectedElement]}));
+  const selectedCustom = customElements.find(x=>x.id===selectedElement);
+  const selectedFontName = fontOptions.find(x=>x.face===(fontFamilies[selectedElement]||'1'))?.label || 'عادي';
+  const cycleFont = () => setFontFamilies(old=>({...old,[selectedElement]:fontOptions[(fontOptions.findIndex(x=>x.face===(old[selectedElement]||'1'))+1)%fontOptions.length].face}));
+
   const dragStart = useRef(null);
   const dragHandlers = (key) => ({
     onStartShouldSetResponder: () => true,
