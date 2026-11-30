@@ -187,7 +187,7 @@ export default function App() {
     const px = (key, base) => x(base + (elementPositions[key]?.x || 0) * 8);
     const py = (key, base) => y(base + (elementPositions[key]?.y || 0) * 8);
     const globalFontScale = 1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25;
-    const font = (key) => Math.min(3, Math.max(0.5, (Number(fontSizes[key]) || 1) * (key === 'name' ? 1 : globalFontScale)));
+    const font = (key) => Math.min(3, Math.max(0.5, Number(fontSizes[key]) || 1));
     // Keep the nutrition rows at their tested size; keep the product name
     // at native TSPL magnification so long names stay inside the sticker.
     const fx = (key) => Math.max(1, Math.round(layoutScale * font(key) * (key === 'name' ? 1 : 2)));
@@ -335,8 +335,8 @@ export default function App() {
             ['FAT', data.fat, 'g'],
             ['FIBER', data.fiber, 'g'],
           ].map(([label, value, unit], i) => { const key = ['weight','calories','carbs','protein','fat','fiber'][i]; return (
-            <Pressable style={[styles.previewRow, { paddingVertical: 4 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, selectedFontKey === key && styles.selectedPreview]} key={label} onPress={() => { setSelectedFontKey(key); setSelectedElement(key); }} {...dragHandlers(key)} style={[selectedFontKey === key && styles.selectedPreview, { transform: [{ translateX: (elementPositions[key]?.x || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, { translateY: (elementPositions[key]?.y || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }] }]}>
-              <Text style={[styles.previewValue, { fontSize: 13 * fontSizes[key] * (1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25) * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{value || '0'} {unit}</Text>
+            <Pressable style={[styles.previewRow, { paddingVertical: 4 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, selectedFontKey === key && styles.selectedPreview]} key={label} onPress={() => { setSelectedFontKey(key); setSelectedElement(key); }} {...dragHandlers(key)} style={[styles.previewRow, { paddingVertical: 4 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, selectedFontKey === key && styles.selectedPreview, { transform: [{ translateX: (elementPositions[key]?.x || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, { translateY: (elementPositions[key]?.y || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }] }]}>
+              <Text style={[styles.previewValue, { fontSize: 13 * fontSizes[key] * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{value || '0'} {unit}</Text>
               <Text style={[styles.previewLabel, { fontSize: 13 * fontSizes[key] * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{label}</Text>
             </Pressable>
           ); })}
