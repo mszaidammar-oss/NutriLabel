@@ -298,8 +298,6 @@ export default function App() {
             <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
           </View>
         ))}
-      </View>
-
       </View>}
       {page === 'home' && <>
       <View style={styles.section}>
