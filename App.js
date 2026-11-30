@@ -339,7 +339,9 @@ export default function App() {
         <Text style={styles.canvasHint}>المعاينة بمقاس الملصق · اضغط على النص واسحبه لتغيير مكانه</Text>
         <View style={styles.editorActionBar}>
           <Pressable style={styles.editorAction} onPress={()=>setShowEditorFields(v=>!v)}><Text style={styles.editorActionIcon}>▦</Text><Text style={styles.editorActionText}>Module</Text></Pressable>
-          <Pressable style={styles.editorAction} onPress={()=>setData(old=>({...old,[selectedElement]:''}))}><Text style={styles.editorActionIcon}>▤</Text><Text style={styles.editorActionText}>Delete</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={deleteSelected}><Text style={styles.editorActionIcon}>▤</Text><Text style={styles.editorActionText}>حذف</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={duplicateSelected}><Text style={styles.editorActionIcon}>▣</Text><Text style={styles.editorActionText}>نسخ</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={toggleLockSelected}><Text style={styles.editorActionIcon}>{lockedElements[selectedElement]?'🔒':'🔓'}</Text><Text style={styles.editorActionText}>{lockedElements[selectedElement]?'فتح':'قفل'}</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={()=>{setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}));setFontSizes(old=>({...old,[selectedElement]:1}));}}><Text style={styles.editorActionIcon}>↶</Text><Text style={styles.editorActionText}>Reset</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={()=>setData(old=>({...old,copies:String(Math.min(1000,(parseInt(old.copies,10)||1)+1))}))}><Text style={styles.editorActionIcon}>▧</Text><Text style={styles.editorActionText}>Multiple</Text></Pressable>
         </View>
