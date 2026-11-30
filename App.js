@@ -243,6 +243,15 @@ export default function App() {
       'TEXT ' + px('protein',20) + ',' + py('protein',208) + ',"1",0,' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
       'TEXT ' + px('fat',20) + ',' + py('fat',252) + ',"1",0,' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
       'TEXT ' + px('fiber',20) + ',' + py('fiber',296) + ',"1",0,' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
+      ...customElements.map(item => {
+        const pos=elementPositions[item.id]||{x:0,y:0};
+        if(item.type==='line') return 'BAR '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+Math.max(1,Math.round((item.orientation==='v'?2:item.length*8)*layoutScale))+','+Math.max(1,Math.round((item.orientation==='v'?item.length*8:2)*layoutScale));
+        const words={'🍗':'CHICKEN','🍚':'RICE','🥗':'SALAD','🥑':'AVOCADO','🍎':'APPLE','🥦':'BROCCOLI','🥕':'CARROT','🍅':'TOMATO','🍳':'EGG','🥩':'MEAT','🍝':'PASTA','🍞':'BREAD','🧀':'CHEESE','🍓':'STRAWBERRY','🍌':'BANANA','🍕':'PIZZA'};
+        const printable=item.type==='emoji'?(words[item.emoji]||'FOOD'):String(item.text||'').replace(/[\\r\\n"]/g,' ').slice(0,28);
+        const face=fontFamilies[item.id]||'1';
+        const size=Math.max(1,Math.round(layoutScale*(fontSizes[item.id]||1)*2));
+        return 'TEXT '+x(20+pos.x*8)+','+y(20+pos.y*8)+',"'+face+'",0,'+size+','+size+',"'+printable+'"';
+      }),
       'PRINT ' + Math.min(1000, Math.max(1, parseInt(data.copies, 10) || 1)) + ',1',
       ''
     ].join('\r\n');
