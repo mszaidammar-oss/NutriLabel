@@ -223,10 +223,38 @@ export default function App() {
       <View style={styles.header}>
         <Text style={styles.brand}>CALORIES GRAM</Text>
         <Text style={styles.subtitle}>ملصقاتك الغذائية… جاهزة للطباعة</Text>
-        <Pressable style={styles.headerNav} onPress={() => setPage(page === 'home' ? 'folders' : 'home')}><Text style={styles.headerNavText}>{page === 'home' ? 'المجلدات  ›' : '‹ الرئيسية'}</Text></Pressable>
+        <View style={styles.headerTag}><Text style={styles.headerTagText}>{page === 'home' ? 'إدارة الملصقات الغذائية' : page === 'editor' ? 'أنشئ ملصقك بطريقتك' : page === 'library' ? 'كل تصاميمك بمكان واحد' : 'إعداد وربط الطابعة'}</Text></View>
       </View>
 
-      {page === 'home' && <>
+      {page === 'home' && <View>
+        <View style={styles.welcomeCard}>
+          <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
+          <Text style={styles.welcomeCopy}>صمّم ملصقاتك الغذائية، رتّبها واطبعها بسهولة.</Text>
+          <Pressable style={styles.heroButton} onPress={() => { setData(initial); setEditingId(null); setPage('editor'); }}><Text style={styles.heroButtonText}>＋ إنشاء ملصق جديد</Text></Pressable>
+        </View>
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}><Text style={styles.statNumber}>{saved.length}</Text><Text style={styles.statLabel}>تصميم محفوظ</Text></View>
+          <View style={styles.statCard}><Text style={styles.statNumber}>{folders.length}</Text><Text style={styles.statLabel}>مجلد</Text></View>
+          <View style={styles.statCard}><Text style={styles.statNumber}>{printHistory.length}</Text><Text style={styles.statLabel}>عملية طباعة</Text></View>
+        </View>
+        <Text style={styles.homeSectionTitle}>الوصول السريع</Text>
+        <View style={styles.quickGrid}>
+          <Pressable style={styles.quickCard} onPress={() => setPage('editor')}><Text style={styles.quickIcon}>✎</Text><Text style={styles.quickTitle}>محرر الملصقات</Text><Text style={styles.quickSub}>تصميم ومعاينة</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('library')}><Text style={styles.quickIcon}>▤</Text><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>المجلدات والتصاميم</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('printer')}><Text style={styles.quickIcon}>▣</Text><Text style={styles.quickTitle}>الطباعة</Text><Text style={styles.quickSub}>{connected ? 'الطابعة متصلة' : 'إعدادات Bluetooth'}</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><Text style={styles.quickIcon}>⌘</Text><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
+        </View>
+        <Text style={styles.homeSectionTitle}>آخر التصاميم</Text>
+        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(item.id); setPage('editor'); }}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
+      </View>}
+      {page === 'tools' && <View style={styles.section}>
+        <Text style={styles.sectionTitle}>مركز الأدوات</Text>
+        <Text style={styles.hint}>اختصارات لإدارة عملك اليومي. أدوات QR والباركود واستيراد Excel ستكون ضمن مراحل التطوير التالية.</Text>
+        <Pressable style={styles.toolRow} onPress={() => setPage('editor')}><Text style={styles.toolIcon}>✎</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إنشاء ملصق</Text><Text style={styles.deviceAddress}>إدخال القيم ومعاينة التصميم</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
+        <Pressable style={styles.toolRow} onPress={() => setPage('library')}><Text style={styles.toolIcon}>▤</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إدارة المجلدات</Text><Text style={styles.deviceAddress}>ترتيب وحفظ الملصقات</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
+        <Pressable style={styles.toolRow} onPress={() => setPage('printer')}><Text style={styles.toolIcon}>▣</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إعدادات الطابعة</Text><Text style={styles.deviceAddress}>Bluetooth وTSPL والطباعة</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
+      </View>}
+      {page === 'editor' && <>
       <View style={styles.section}>
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>بيانات المنتج</Text>
@@ -292,7 +320,7 @@ export default function App() {
       </View>
 
       </>}
-      {page === 'folders' && <View style={styles.section}>
+      {page === 'library' && <View style={styles.section}>
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>مجلداتي وستيكراتي المحفوظة</Text>
           <Text style={styles.muted}>{saved.length} تصميم</Text>
@@ -309,17 +337,17 @@ export default function App() {
           <Text style={styles.hint}>ما في تصاميم محفوظة حالياً. عبّي البيانات واضغط حفظ التصميم الحالي.</Text>
         ) : saved.filter(item=>activeFolder==='all'||(activeFolder==='none'?!item.folderId:item.folderId===activeFolder)).map((item) => (
           <View key={item.id} style={styles.savedItem}>
-            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(item.id); Alert.alert('تم فتح التصميم', 'عدّل البيانات ثم اضغط حفظ التعديلات.'); }}>
+            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(item.id); setPage('editor'); }}>
               <Text style={styles.deviceName}>{item.name}</Text>
               <Text style={styles.deviceAddress}>اضغط لفتح وتعديل التصميم</Text>
             </Pressable>
             <View style={styles.folderRow}><Text style={styles.muted}>نقل إلى:</Text><Pressable onPress={()=>moveSticker(item,null)}><Text style={styles.folderAction}>بدون مجلد</Text></Pressable>{folders.map(f=><Pressable key={f.id} onPress={()=>moveSticker(item,f.id)}><Text style={styles.folderAction}>{f.name}</Text></Pressable>)}</View>
-            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); setPage('home'); }}><Text style={styles.folderAction}>نسخ المنتج</Text></Pressable>
+            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); setPage('editor'); }}><Text style={styles.folderAction}>نسخ المنتج</Text></Pressable>
             <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
           </View>
         ))}
       </View>}
-      {page === 'home' && <>
+      {page === 'printer' && <>
       <View style={styles.section}>
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>إعدادات الطباعة المتقدمة</Text>
@@ -338,7 +366,7 @@ export default function App() {
         </View>
         {printHistory.length === 0 ? <Text style={styles.hint}>ما في عمليات طباعة محفوظة بعد.</Text> : printHistory.slice(0,10).map(item => (
           <View key={item.id} style={styles.savedItem}>
-            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); setPage('home'); Alert.alert('تم فتح الملصق', 'اضغط طباعة الملصق لإعادة طباعته.'); }}>
+            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); setPage('editor'); Alert.alert('تم فتح الملصق', 'اضغط طباعة الملصق لإعادة طباعته من قسم الطباعة.'); }}>
               <Text style={styles.deviceName}>{item.name}</Text>
               <Text style={styles.deviceAddress}>{new Date(item.printedAt).toLocaleString()}</Text>
             </Pressable>
@@ -376,6 +404,13 @@ export default function App() {
       </Pressable>
       <Text style={styles.footer}>CALORIES GRAM • إصدار أندرويد</Text>
       </>}
+      <View style={styles.bottomNav}>
+        {[
+          ['home','⌂','الرئيسية'],['editor','✎','التصميم'],['library','▤','مكتبتي'],['printer','▣','الطباعة'],['tools','⌘','الأدوات'],
+        ].map(([key, icon, label]) => <Pressable key={key} style={styles.navItem} onPress={() => setPage(key)}>
+          <Text style={[styles.navIcon, page === key && styles.navActive]}>{icon}</Text><Text style={[styles.navLabel, page === key && styles.navActive]}>{label}</Text>
+        </Pressable>)}
+      </View>
     </ScrollView>
   );
 }
@@ -384,8 +419,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#F3F6F4' },
   content: { padding: 18, paddingBottom: 40 },
   header: { backgroundColor: '#16A34A', borderRadius: 20, padding: 22, marginBottom: 18 },
-  headerNav: { alignSelf: 'flex-end', marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
-  headerNavText: { color: '#166534', fontWeight: '900', fontSize: 14 },
+  headerTag: { alignSelf: 'center', marginTop: 12, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7 },
+  headerTagText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
   brand: { color: '#FFFFFF', fontSize: 30, fontWeight: '800', textAlign: 'center' },
   subtitle: { color: '#C9DED5', textAlign: 'center', marginTop: 7, fontSize: 14 },
   section: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16, marginBottom: 16, elevation: 2 },
@@ -433,4 +468,36 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   printText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900' },
   footer: { color: '#98A49D', textAlign: 'center', marginTop: 18, fontSize: 11 },
+  welcomeCard: { backgroundColor: '#087A43', borderRadius: 24, padding: 22, marginBottom: 14, overflow: 'hidden' },
+  welcomeEyebrow: { color: '#C9F0D8', textAlign: 'right', fontSize: 13, fontWeight: '700' },
+  welcomeTitle: { color: '#FFFFFF', textAlign: 'right', fontSize: 27, fontWeight: '900', marginTop: 5 },
+  welcomeCopy: { color: '#E0F4E7', textAlign: 'right', fontSize: 13, marginTop: 8, lineHeight: 21 },
+  heroButton: { alignSelf: 'flex-end', backgroundColor: '#FFFFFF', borderRadius: 13, paddingHorizontal: 18, paddingVertical: 12, marginTop: 18 },
+  heroButtonText: { color: '#087A43', fontWeight: '900', fontSize: 14 },
+  statsRow: { flexDirection: 'row', gap: 9, marginBottom: 20 },
+  statCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 14, alignItems: 'center', elevation: 1 },
+  statNumber: { color: '#087A43', fontSize: 23, fontWeight: '900' },
+  statLabel: { color: '#78877F', fontSize: 10, marginTop: 4, fontWeight: '700' },
+  homeSectionTitle: { color: '#173D33', fontSize: 17, fontWeight: '900', textAlign: 'right', marginBottom: 10, marginTop: 4 },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 },
+  quickCard: { width: '48%', backgroundColor: '#FFFFFF', borderRadius: 17, padding: 15, minHeight: 112, elevation: 1 },
+  quickIcon: { color: '#0B8A4A', fontSize: 25, textAlign: 'right', fontWeight: '900' },
+  quickTitle: { color: '#193D30', fontWeight: '900', textAlign: 'right', marginTop: 9, fontSize: 14 },
+  quickSub: { color: '#89958E', textAlign: 'right', fontSize: 11, marginTop: 4 },
+  emptyCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, alignItems: 'center' },
+  emptyTitle: { color: '#1D4936', fontWeight: '900', marginBottom: 5 },
+  recentCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 15, padding: 12, marginBottom: 8 },
+  recentMark: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#E4F5E9', alignItems: 'center', justifyContent: 'center' },
+  recentMarkText: { color: '#087A43', fontWeight: '900' },
+  recentInfo: { flex: 1, marginHorizontal: 12 },
+  recentArrow: { color: '#0B8A4A', fontSize: 26, fontWeight: '900' },
+  bottomNav: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 18, paddingVertical: 10, marginTop: 14, elevation: 4, justifyContent: 'space-around' },
+  navItem: { flex: 1, alignItems: 'center', paddingVertical: 4 },
+  navIcon: { color: '#8A9990', fontSize: 21, fontWeight: '800' },
+  navLabel: { color: '#8A9990', fontSize: 10, marginTop: 3, fontWeight: '700' },
+  navActive: { color: '#078447' },
+  toolRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15, borderTopWidth: 1, borderTopColor: '#EDF2EE' },
+  toolIcon: { color: '#0A8B4B', fontSize: 24, width: 44, textAlign: 'center' },
+  toolInfo: { flex: 1, marginHorizontal: 10 },
+  toolTitle: { color: '#193D30', fontWeight: '900', textAlign: 'right' },
 });
