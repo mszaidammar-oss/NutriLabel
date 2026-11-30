@@ -6,7 +6,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
 
-const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '', labelWidth: '50', labelHeight: '40', copies: '1', fontScale: '1' };
+const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '', labelWidth: '50', labelHeight: '40', copies: '1', fontScale: '1', printDensity: '8', printSpeed: '4', labelGap: '2' };
 const fields = [
   ['name', 'اسم المنتج', false],
   ['weight', 'الوزن (غرام)', true],
@@ -24,6 +24,7 @@ export default function App() {
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState([]);
+  const [printHistory, setPrintHistory] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [folders, setFolders] = useState([]);
   const [folderName, setFolderName] = useState('');
@@ -39,6 +40,10 @@ export default function App() {
     AsyncStorage.getItem('nutrilabel_saved_stickers').then((raw) => {
       if (raw) setSaved(JSON.parse(raw));
     }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.getItem('caloriesgram_print_history').then(raw => { if (raw) setPrintHistory(JSON.parse(raw)); }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -156,7 +161,9 @@ export default function App() {
     const fy = (key) => Math.max(1, Math.round(sy * font(key)));
     return [
       'SIZE ' + width + ' mm,' + height + ' mm',
-      'GAP 2 mm,0 mm',
+      'GAP ' + Math.min(10, Math.max(0, Number(data.labelGap) || 0)) + ' mm,0 mm',
+      'SPEED ' + Math.min(6, Math.max(1, Number(data.printSpeed) || 4)),
+      'DENSITY ' + Math.min(15, Math.max(0, Number(data.printDensity) || 8)),
       'DIRECTION 1',
       'CLS',
       'TEXT ' + x(20) + ',' + y(20) + ',"3",0,' + fx('name') + ',' + fy('name') + ',"' + name + '"',
@@ -184,7 +191,11 @@ export default function App() {
     setBusy(true);
     try {
       await RNBluetoothClassic.writeToDevice(selected.address, makeTspl());
-      Alert.alert('تم الإرسال', 'أُرسلت أوامر TSPL إلى الطابعة. إذا لم تطبع، تأكد من مقاس الملصق وإعدادات الطابعة.');
+      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data }, printedAt: new Date().toISOString() };
+      const nextHistory = [entry, ...printHistory].slice(0, 30);
+      setPrintHistory(nextHistory);
+      await AsyncStorage.setItem('caloriesgram_print_history', JSON.stringify(nextHistory));
+      Alert.alert('تم الإرسال', 'أُرسلت أوامر TSPL إلى الطابعة. تم حفظ العملية في سجل الطباعة.');
     } catch (e) {
       setConnected(false);
       Alert.alert('تعذرت الطباعة', String(e?.message || e));
@@ -295,11 +306,39 @@ export default function App() {
               <Text style={styles.deviceAddress}>اضغط لفتح وتعديل التصميم</Text>
             </Pressable>
             <View style={styles.folderRow}><Text style={styles.muted}>نقل إلى:</Text><Pressable onPress={()=>moveSticker(item,null)}><Text style={styles.folderAction}>بدون مجلد</Text></Pressable>{folders.map(f=><Pressable key={f.id} onPress={()=>moveSticker(item,f.id)}><Text style={styles.folderAction}>{f.name}</Text></Pressable>)}</View>
+            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); setPage('home'); }}><Text style={styles.folderAction}>نسخ المنتج</Text></Pressable>
             <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
           </View>
         ))}
       </View>}
       {page === 'home' && <>
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>إعدادات الطباعة المتقدمة</Text>
+          <Text style={styles.muted}>TSPL</Text>
+        </View>
+        <View style={styles.field}><Text style={styles.label}>كثافة الطباعة (0–15)</Text><TextInput style={styles.input} value={data.printDensity} onChangeText={v=>setData(old=>({...old,printDensity:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad" textAlign="right" /></View>
+        <View style={styles.field}><Text style={styles.label}>سرعة الطباعة (1–6)</Text><TextInput style={styles.input} value={data.printSpeed} onChangeText={v=>setData(old=>({...old,printSpeed:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad" textAlign="right" /></View>
+        <View style={styles.field}><Text style={styles.label}>الفجوة بين الملصقات (0–10 مم)</Text><TextInput style={styles.input} value={data.labelGap} onChangeText={v=>setData(old=>({...old,labelGap:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad" textAlign="right" /></View>
+        <Text style={styles.hint}>إذا كانت الطباعة باهتة زِد الكثافة تدريجياً. غيّر السرعة حسب نوع الورق والطابعة.</Text>
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>سجل آخر عمليات الطباعة</Text>
+          <Text style={styles.muted}>{printHistory.length} عملية</Text>
+        </View>
+        {printHistory.length === 0 ? <Text style={styles.hint}>ما في عمليات طباعة محفوظة بعد.</Text> : printHistory.slice(0,10).map(item => (
+          <View key={item.id} style={styles.savedItem}>
+            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); setPage('home'); Alert.alert('تم فتح الملصق', 'اضغط طباعة الملصق لإعادة طباعته.'); }}>
+              <Text style={styles.deviceName}>{item.name}</Text>
+              <Text style={styles.deviceAddress}>{new Date(item.printedAt).toLocaleString()}</Text>
+            </Pressable>
+            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); }}><Text style={styles.folderAction}>فتح</Text></Pressable>
+          </View>
+        ))}
+      </View>
+
       <View style={styles.section}>
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>الطابعة والبلوتوث</Text>
