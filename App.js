@@ -163,9 +163,10 @@ export default function App() {
     const y = (n) => Math.round(offsetY + n * layoutScale);
     const globalFontScale = 1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25;
     const font = (key) => Math.min(3, Math.max(0.5, (Number(fontSizes[key]) || 1) * (key === 'name' ? 1 : globalFontScale)));
-    // Retain the printer-tested nutrition text size and enlarge the product name.
-    const fx = (key) => Math.max(1, Math.round(layoutScale * font(key) * 2));
-    const fy = (key) => Math.max(1, Math.round(layoutScale * font(key) * (key === 'name' ? 2 : 3)));
+    // Keep the nutrition rows at their tested size; keep the product name
+    // at native TSPL magnification so long names stay inside the sticker.
+    const fx = (key) => Math.max(1, Math.round(layoutScale * font(key) * (key === 'name' ? 1 : 2)));
+    const fy = (key) => Math.max(1, Math.round(layoutScale * font(key) * (key === 'name' ? 1 : 3)));
     return [
       'SIZE ' + width + ' mm,' + height + ' mm',
       'GAP ' + Math.min(10, Math.max(0, Number(data.labelGap) || 0)) + ' mm,0 mm',
