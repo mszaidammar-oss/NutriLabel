@@ -154,12 +154,17 @@ export default function App() {
     const height = Math.min(150, Math.max(15, Number(data.labelHeight) || 40));
     const sx = width / 50;
     const sy = height / 40;
-    const x = (n) => Math.round(n * sx);
-    const y = (n) => Math.round(n * sy);
+    // Keep the sticker artwork proportional: never stretch text differently
+    // in X and Y when the user changes the label aspect ratio.
+    const layoutScale = Math.min(sx, sy);
+    const offsetX = Math.round((width * 8 - 400 * layoutScale) / 2);
+    const offsetY = Math.round((height * 8 - 320 * layoutScale) / 2);
+    const x = (n) => Math.round(offsetX + n * layoutScale);
+    const y = (n) => Math.round(offsetY + n * layoutScale);
     const globalFontScale = 1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25;
     const font = (key) => Math.min(3, Math.max(0.5, (Number(fontSizes[key]) || 1) * (key === 'name' ? 1 : globalFontScale)));
-    const fx = (key) => Math.max(1, Math.round(sx * font(key)));
-    const fy = (key) => Math.max(1, Math.round(sy * font(key)));
+    const fx = (key) => Math.max(1, Math.round(layoutScale * font(key)));
+    const fy = (key) => Math.max(1, Math.round(layoutScale * font(key)));
     return [
       'SIZE ' + width + ' mm,' + height + ' mm',
       'GAP ' + Math.min(10, Math.max(0, Number(data.labelGap) || 0)) + ' mm,0 mm',
@@ -264,9 +269,9 @@ export default function App() {
           <Text style={styles.sectionTitle}>معاينة الملصق</Text>
           <Text style={styles.muted}>{data.labelWidth || 50} × {data.labelHeight || 40} مم</Text>
         </View>
-        <View style={[styles.sticker, { aspectRatio: (Number(data.labelWidth) || 50) / (Number(data.labelHeight) || 40) }]}>
-          <Pressable onPress={() => setSelectedFontKey('name')} style={selectedFontKey === 'name' ? styles.selectedPreview : null}><Text style={[styles.stickerName, { fontSize: 18 * fontSizes.name }]}>{data.name || 'اسم المنتج'}</Text></Pressable>
-          <View style={styles.rule} />
+        <View style={[styles.sticker, { aspectRatio: (Number(data.labelWidth) || 50) / (Number(data.labelHeight) || 40), padding: 12 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>
+          <Pressable onPress={() => setSelectedFontKey('name')} style={selectedFontKey === 'name' ? styles.selectedPreview : null}><Text style={[styles.stickerName, { fontSize: 18 * fontSizes.name * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40), marginBottom: 8 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{data.name || 'اسم المنتج'}</Text></Pressable>
+          <View style={[styles.rule, { marginBottom: 7 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40), height: Math.max(1, 2 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40)) }]} />
           {[
             ['WEIGHT', data.weight, 'g'],
             ['CALORIES', data.calories, 'kcal'],
@@ -275,9 +280,9 @@ export default function App() {
             ['FAT', data.fat, 'g'],
             ['FIBER', data.fiber, 'g'],
           ].map(([label, value, unit], i) => { const key = ['weight','calories','carbs','protein','fat','fiber'][i]; return (
-            <Pressable style={[styles.previewRow, selectedFontKey === key && styles.selectedPreview]} key={label} onPress={() => setSelectedFontKey(key)}>
-              <Text style={[styles.previewValue, { fontSize: 13 * fontSizes[key] * (1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25) }]}>{value || '0'} {unit}</Text>
-              <Text style={[styles.previewLabel, { fontSize: 13 * fontSizes[key] }]}>{label}</Text>
+            <Pressable style={[styles.previewRow, { paddingVertical: 4 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, selectedFontKey === key && styles.selectedPreview]} key={label} onPress={() => setSelectedFontKey(key)}>
+              <Text style={[styles.previewValue, { fontSize: 13 * fontSizes[key] * (1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25) * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{value || '0'} {unit}</Text>
+              <Text style={[styles.previewLabel, { fontSize: 13 * fontSizes[key] * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{label}</Text>
             </Pressable>
           ); })}
         </View>
