@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, TextInput, ScrollView, StyleSheet, Pressable,
   Alert, ActivityIndicator, Platform, PermissionsAndroid
@@ -38,7 +38,26 @@ export default function App() {
   const [elementPositions, setElementPositions] = useState(initialPositions);
   const moveElement = (axis, amount) => setElementPositions(old => ({...old,[selectedElement]:{...old[selectedElement],[axis]:Math.max(-12,Math.min(12,(old[selectedElement]?.[axis] || 0)+amount))}}));
   const [fontSizes, setFontSizes] = useState({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});
-  const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedFontKey]:Math.min(3,Math.max(0.5,Number((old[selectedFontKey]+delta).toFixed(1))))}));
+  const dragStart = useRef(null);
+  const dragHandlers = (key) => ({
+    onStartShouldSetResponder: () => true,
+    onMoveShouldSetResponder: () => true,
+    onResponderGrant: (event) => {
+      setSelectedElement(key); setSelectedFontKey(key);
+      dragStart.current = { key, x: event.nativeEvent.pageX, y: event.nativeEvent.pageY, origin: elementPositions[key] || {x:0,y:0} };
+    },
+    onResponderMove: (event) => {
+      const start = dragStart.current;
+      if (!start || start.key !== key) return;
+      const dx = Math.round((event.nativeEvent.pageX - start.x) / 6);
+      const dy = Math.round((event.nativeEvent.pageY - start.y) / 6);
+      setElementPositions(old => ({...old,[key]:{x:Math.max(-20,Math.min(20,start.origin.x+dx)),y:Math.max(-20,Math.min(20,start.origin.y+dy))}}));
+    },
+    onResponderRelease: () => { dragStart.current = null; },
+    onResponderTerminate: () => { dragStart.current = null; }
+  });
+  const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))}));
+  const resetFontSize = () => setFontSizes(old => ({...old,[selectedElement]:1}));
 
   useEffect(() => {
     AsyncStorage.getItem('nutrilabel_saved_stickers').then((raw) => {
@@ -86,7 +105,7 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions }, folderId: activeFolder === 'all' ? (saved.find(x=>x.id===editingId)?.folderId || null) : (activeFolder === 'none' ? null : activeFolder), createdAt: new Date().toISOString() };
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes }, folderId: activeFolder === 'all' ? (saved.find(x=>x.id===editingId)?.folderId || null) : (activeFolder === 'none' ? null : activeFolder), createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
@@ -205,7 +224,7 @@ export default function App() {
     setBusy(true);
     try {
       await RNBluetoothClassic.writeToDevice(selected.address, makeTspl());
-      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data }, printedAt: new Date().toISOString() };
+      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes }, printedAt: new Date().toISOString() };
       const nextHistory = [entry, ...printHistory].slice(0, 30);
       setPrintHistory(nextHistory);
       await AsyncStorage.setItem('caloriesgram_print_history', JSON.stringify(nextHistory));
@@ -251,7 +270,7 @@ export default function App() {
           <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><Text style={styles.quickIcon}>⌘</Text><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
         </View>
         <Text style={styles.homeSectionTitle}>آخر التصاميم</Text>
-        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setEditingId(item.id); setPage('editor'); }}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
+        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setEditingId(item.id); setPage('editor'); }}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
       </View>}
       {page === 'tools' && <View style={styles.section}>
         <Text style={styles.sectionTitle}>مركز الأدوات</Text>
@@ -306,7 +325,7 @@ export default function App() {
           <Text style={styles.muted}>{data.labelWidth || 50} × {data.labelHeight || 40} مم</Text>
         </View>
         <View style={[styles.sticker, { aspectRatio: (Number(data.labelWidth) || 50) / (Number(data.labelHeight) || 40), padding: 12 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>
-          <Pressable onPress={() => { setSelectedFontKey('name'); setSelectedElement('name'); }} style={[selectedFontKey === 'name' ? styles.selectedPreview : null, { transform: [{ translateX: (elementPositions.name?.x || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, { translateY: (elementPositions.name?.y || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }] } ]}><Text style={[styles.stickerName, { fontSize: 18 * fontSizes.name * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40), marginBottom: 8 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{data.name || 'اسم المنتج'}</Text></Pressable>
+          <Pressable {...dragHandlers('name')} onPress={() => { setSelectedFontKey('name'); setSelectedElement('name'); }} style={[selectedFontKey === 'name' ? styles.selectedPreview : null, { transform: [{ translateX: (elementPositions.name?.x || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, { translateY: (elementPositions.name?.y || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }] } ]}><Text style={[styles.stickerName, { fontSize: 18 * fontSizes.name * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40), marginBottom: 8 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{data.name || 'اسم المنتج'}</Text></Pressable>
           <View style={[styles.rule, { marginBottom: 7 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40), height: Math.max(1, 2 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40)) }]} />
           {[
             ['WEIGHT', data.weight, 'g'],
@@ -316,15 +335,15 @@ export default function App() {
             ['FAT', data.fat, 'g'],
             ['FIBER', data.fiber, 'g'],
           ].map(([label, value, unit], i) => { const key = ['weight','calories','carbs','protein','fat','fiber'][i]; return (
-            <Pressable style={[styles.previewRow, { paddingVertical: 4 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, selectedFontKey === key && styles.selectedPreview]} key={label} onPress={() => { setSelectedFontKey(key); setSelectedElement(key); }} style={{ transform: [{ translateX: (elementPositions[key]?.x || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, { translateY: (elementPositions[key]?.y || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }] }}>
+            <Pressable style={[styles.previewRow, { paddingVertical: 4 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, selectedFontKey === key && styles.selectedPreview]} key={label} onPress={() => { setSelectedFontKey(key); setSelectedElement(key); }} {...dragHandlers(key)} style={[selectedFontKey === key && styles.selectedPreview, { transform: [{ translateX: (elementPositions[key]?.x || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }, { translateY: (elementPositions[key]?.y || 0) * 6 * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }] }]}>
               <Text style={[styles.previewValue, { fontSize: 13 * fontSizes[key] * (1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25) * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{value || '0'} {unit}</Text>
               <Text style={[styles.previewLabel, { fontSize: 13 * fontSizes[key] * Math.min((Number(data.labelWidth) || 50) / 50, (Number(data.labelHeight) || 40) / 40) }]}>{label}</Text>
             </Pressable>
           ); })}
         </View>
         <View style={styles.movePanel}>
-          <Text style={styles.moveTitle}>تحريك العناصر داخل الملصق</Text>
-          <Text style={styles.hint}>اختر العنصر ثم حرّكه خطوة بخطوة. كل خطوة = 1 مم، والحركة تنعكس على الطباعة.</Text>
+          <Text style={styles.moveTitle}>اسحب النص بإصبعك داخل المعاينة</Text>
+          <Text style={styles.hint}>المس العنصر واسحبه للمكان المناسب. أو استخدم الأسهم للتحريك الدقيق. التعديلات تُرسل للطباعة أيضاً.</Text>
           <View style={styles.elementChips}>
             {['name','weight','calories','carbs','protein','fat','fiber'].map(key => <Pressable key={key} onPress={() => { setSelectedElement(key); setSelectedFontKey(key); }} style={[styles.elementChip,selectedElement===key&&styles.elementChipActive]}><Text style={[styles.elementChipText,selectedElement===key&&styles.elementChipTextActive]}>{({name:'الاسم',weight:'الوزن',calories:'السعرات',carbs:'الكارب',protein:'البروتين',fat:'الدهون',fiber:'الألياف'})[key]}</Text></Pressable>)}
           </View>
@@ -332,7 +351,7 @@ export default function App() {
           <Text style={styles.moveReadout}>أفقي {elementPositions[selectedElement]?.x||0} مم • عمودي {elementPositions[selectedElement]?.y||0} مم</Text>
           <Pressable onPress={() => setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}))}><Text style={styles.folderAction}>إعادة العنصر لمكانه الأصلي</Text></Pressable>
         </View>
-        <View style={styles.fontControls}><Text style={styles.fontHint}>النص المحدد: {({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedFontKey]} — الحجم {fontSizes[selectedFontKey].toFixed(1)}</Text><View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={() => changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Pressable style={styles.fontButton} onPress={() => changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable></View></View>
+        <View style={styles.fontControls}><Text style={styles.fontHint}>النص المحدد: {({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]} — الحجم {fontSizes[selectedElement].toFixed(1)}×</Text><View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={() => changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Pressable style={styles.fontButton} onPress={() => changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable><Pressable style={[styles.fontButton,{backgroundColor:'#65756B'}]} onPress={resetFontSize}><Text style={{color:'#FFFFFF',fontSize:13,fontWeight:'900'}}>تصفير</Text></Pressable></View><Text style={styles.hint}>الحجم الأصلي لكل عنصر = 1.0×</Text></View>
       </View>
 
       </>}
@@ -358,7 +377,7 @@ export default function App() {
               <Text style={styles.deviceAddress}>اضغط لفتح وتعديل التصميم</Text>
             </Pressable>
             <View style={styles.folderRow}><Text style={styles.muted}>نقل إلى:</Text><Pressable onPress={()=>moveSticker(item,null)}><Text style={styles.folderAction}>بدون مجلد</Text></Pressable>{folders.map(f=><Pressable key={f.id} onPress={()=>moveSticker(item,f.id)}><Text style={styles.folderAction}>{f.name}</Text></Pressable>)}</View>
-            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setEditingId(null); setPage('editor'); }}><Text style={styles.folderAction}>نسخ المنتج</Text></Pressable>
+            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setEditingId(null); setPage('editor'); }}><Text style={styles.folderAction}>نسخ المنتج</Text></Pressable>
             <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
           </View>
         ))}
