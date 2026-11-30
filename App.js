@@ -84,7 +84,7 @@ export default function App() {
     },
     onResponderMove: (event) => {
       const start = dragStart.current;
-      if (!start || start.key !== key) return;
+      if (!start || start.key !== key || lockedElements[key]) return;
       const dx = Math.round((event.nativeEvent.pageX - start.x) / 6);
       const dy = Math.round((event.nativeEvent.pageY - start.y) / 6);
       setElementPositions(old => ({...old,[key]:{x:Math.max(-20,Math.min(20,start.origin.x+dx)),y:Math.max(-20,Math.min(20,start.origin.y+dy))}}));
