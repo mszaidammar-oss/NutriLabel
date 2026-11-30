@@ -269,6 +269,7 @@ export default function App() {
             </Pressable>
           ); })}
         </View>
+        <View style={styles.fontControls}><Text style={styles.fontHint}>النص المحدد: {({name:'اسم المنتج',weight:'الوزن',calories:'السعرات',carbs:'الكربوهيدرات',protein:'البروتين',fat:'الدهون',fiber:'الألياف'})[selectedFontKey]} — الحجم {fontSizes[selectedFontKey].toFixed(1)}</Text><View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={() => changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Pressable style={styles.fontButton} onPress={() => changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable></View></View>
       </View>
 
       </>}
