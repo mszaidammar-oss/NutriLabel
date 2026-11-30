@@ -168,12 +168,12 @@ export default function App() {
       'CLS',
       'TEXT ' + x(20) + ',' + y(20) + ',"3",0,' + fx('name') + ',' + fy('name') + ',"' + name + '"',
       'BAR ' + x(15) + ',' + y(58) + ',' + x(365) + ',' + Math.max(1,y(2)),
-      'TEXT ' + x(20) + ',' + y(72) + ',"2",0,' + fx('weight') + ',' + fy('weight') + ',"الوزن: ' + clean(data.weight) + ' g"',
-      'TEXT ' + x(20) + ',' + y(105) + ',"2",0,' + fx('calories') + ',' + fy('calories') + ',"السعرات: ' + clean(data.calories) + ' kcal"',
-      'TEXT ' + x(20) + ',' + y(138) + ',"2",0,' + fx('carbs') + ',' + fy('carbs') + ',"كارب: ' + clean(data.carbs) + ' g"',
-      'TEXT ' + x(20) + ',' + y(171) + ',"2",0,' + fx('protein') + ',' + fy('protein') + ',"بروتين: ' + clean(data.protein) + ' g"',
-      'TEXT ' + x(20) + ',' + y(204) + ',"2",0,' + fx('fat') + ',' + fy('fat') + ',"دهون: ' + clean(data.fat) + ' g"',
-      'TEXT ' + x(20) + ',' + y(237) + ',"2",0,' + fx('fiber') + ',' + fy('fiber') + ',"ألياف: ' + clean(data.fiber) + ' g"',
+      'TEXT ' + x(20) + ',' + y(72) + ',"2",0,' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
+      'TEXT ' + x(20) + ',' + y(105) + ',"2",0,' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
+      'TEXT ' + x(20) + ',' + y(138) + ',"2",0,' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
+      'TEXT ' + x(20) + ',' + y(171) + ',"2",0,' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
+      'TEXT ' + x(20) + ',' + y(204) + ',"2",0,' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
+      'TEXT ' + x(20) + ',' + y(237) + ',"2",0,' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
       'PRINT ' + Math.min(1000, Math.max(1, parseInt(data.copies, 10) || 1)) + ',1',
       ''
     ].join('\r\n');
