@@ -267,12 +267,12 @@ export default function App() {
           <Pressable onPress={() => setSelectedFontKey('name')} style={selectedFontKey === 'name' ? styles.selectedPreview : null}><Text style={[styles.stickerName, { fontSize: 18 * fontSizes.name }]}>{data.name || 'اسم المنتج'}</Text></Pressable>
           <View style={styles.rule} />
           {[
-            ['الوزن', data.weight, 'غ'],
-            ['السعرات', data.calories, 'kcal'],
-            ['الكربوهيدرات', data.carbs, 'غ'],
-            ['البروتين', data.protein, 'غ'],
-            ['الدهون', data.fat, 'غ'],
-            ['الألياف', data.fiber, 'غ'],
+            ['WEIGHT', data.weight, 'g'],
+            ['CALORIES', data.calories, 'kcal'],
+            ['CARB', data.carbs, 'g'],
+            ['PROTEIN', data.protein, 'g'],
+            ['FAT', data.fat, 'g'],
+            ['FIBER', data.fiber, 'g'],
           ].map(([label, value, unit], i) => { const key = ['weight','calories','carbs','protein','fat','fiber'][i]; return (
             <Pressable style={[styles.previewRow, selectedFontKey === key && styles.selectedPreview]} key={label} onPress={() => setSelectedFontKey(key)}>
               <Text style={[styles.previewValue, { fontSize: 13 * fontSizes[key] }]}>{value || '0'} {unit}</Text>
@@ -280,7 +280,7 @@ export default function App() {
             </Pressable>
           ); })}
         </View>
-        <View style={styles.fontControls}><Text style={styles.fontHint}>النص المحدد: {({name:'اسم المنتج',weight:'الوزن',calories:'السعرات',carbs:'الكربوهيدرات',protein:'البروتين',fat:'الدهون',fiber:'الألياف'})[selectedFontKey]} — الحجم {fontSizes[selectedFontKey].toFixed(1)}</Text><View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={() => changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Pressable style={styles.fontButton} onPress={() => changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable></View></View>
+        <View style={styles.fontControls}><Text style={styles.fontHint}>النص المحدد: {({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedFontKey]} — الحجم {fontSizes[selectedFontKey].toFixed(1)}</Text><View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={() => changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Pressable style={styles.fontButton} onPress={() => changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable></View></View>
       </View>
 
       </>}
