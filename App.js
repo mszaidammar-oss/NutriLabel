@@ -246,11 +246,11 @@ export default function App() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <View style={styles.header}>
+      {page !== 'editor' && <View style={styles.header}>
         <Text style={styles.brand}>CALORIES GRAM</Text>
         <Text style={styles.subtitle}>ملصقاتك الغذائية… جاهزة للطباعة</Text>
         <View style={styles.headerTag}><Text style={styles.headerTagText}>{page === 'home' ? 'إدارة الملصقات الغذائية' : page === 'editor' ? 'أنشئ ملصقك بطريقتك' : page === 'library' ? 'كل تصاميمك بمكان واحد' : 'إعداد وربط الطابعة'}</Text></View>
-      </View>
+      </View>}
 
       {page === 'home' && <View>
         <View style={styles.welcomeCard}>
@@ -403,13 +403,13 @@ export default function App() {
       </Pressable>
       <Text style={styles.footer}>CALORIES GRAM • إصدار أندرويد</Text>
       </>}
-      <View style={styles.bottomNav}>
+      {page !== 'editor' && <View style={styles.bottomNav}>
         {[
           ['home','⌂','الرئيسية'],['editor','✎','التصميم'],['library','▤','مكتبتي'],['printer','▣','الطباعة'],['tools','⌘','الأدوات'],
         ].map(([key, icon, label]) => <Pressable key={key} style={styles.navItem} onPress={() => setPage(key)}>
           <Text style={[styles.navIcon, page === key && styles.navActive]}>{icon}</Text><Text style={[styles.navLabel, page === key && styles.navActive]}>{label}</Text>
         </Pressable>)}
-      </View>
+      </View>}
     </ScrollView>
   );
 }
