@@ -163,10 +163,10 @@ export default function App() {
     const y = (n) => Math.round(offsetY + n * layoutScale);
     const globalFontScale = 1 + (Math.min(3, Math.max(1, Number(data.fontScale) || 1)) - 1) * 0.25;
     const font = (key) => Math.min(3, Math.max(0.5, (Number(fontSizes[key]) || 1) * (key === 'name' ? 1 : globalFontScale)));
-    // TSPL built-in font 1 is compact; enlarge it asymmetrically
-    // so nutrition rows are readable while long labels still fit 50 mm stock.
-    const fx = (key) => Math.max(1, Math.round(layoutScale * font(key) * (key === 'name' ? 1 : 2)));
-    const fy = (key) => Math.max(1, Math.round(layoutScale * font(key) * (key === 'name' ? 1 : 3)));
+    // Keep TSPL text magnification compatible with the printer's
+    // previously working command format; adjust layout without asymmetric scaling.
+    const fx = (key) => Math.max(1, Math.round(layoutScale * font(key)));
+    const fy = (key) => Math.max(1, Math.round(layoutScale * font(key)));
     return [
       'SIZE ' + width + ' mm,' + height + ' mm',
       'GAP ' + Math.min(10, Math.max(0, Number(data.labelGap) || 0)) + ' mm,0 mm',
