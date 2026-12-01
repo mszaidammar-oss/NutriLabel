@@ -31,6 +31,12 @@
           "peripheralUsageDescription": "CALORIES GRAM uses Bluetooth to connect to your thermal label printer.",
           "alwaysUsageDescription": "NutriLabel uses Bluetooth to connect to your thermal label printer."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CALORIES GRAM needs access to photos so you can place images on food labels."
+        }
       ]
     ],
     "extra": {
