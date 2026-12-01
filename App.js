@@ -275,8 +275,12 @@ export default function App() {
         const face=fontFamilies[item.id]||'1';
         if(item.type==='image' && item.imageBase64) {
           const decoded=jpeg.decode(new Uint8Array(decodeBase64(item.imageBase64)),{useTArray:true});
-          const imageScale=Math.min(1,240/decoded.width,160/decoded.height)*(fontSizes[item.id]||1);
-          const iw=Math.max(1,Math.round(decoded.width*imageScale)), ih=Math.max(1,Math.round(decoded.height*imageScale)), rowBytes=Math.ceil(iw/8);
+          const rotation=elementRotations[item.id]||0;
+          const rotated=(rotation===90||rotation===270);
+          const sourceWidth=decoded.width, sourceHeight=decoded.height;
+          const outputWidth=rotated?sourceHeight:sourceWidth, outputHeight=rotated?sourceWidth:sourceHeight;
+          const imageScale=Math.min(1,240/outputWidth,160/outputHeight)*(fontSizes[item.id]||1);
+          const iw=Math.max(1,Math.round(outputWidth*imageScale)), ih=Math.max(1,Math.round(outputHeight*imageScale)), rowBytes=Math.ceil(iw/8);
           let bitmap='';
           for(let yy=0;yy<ih;yy++){
             for(let bx=0;bx<rowBytes;bx++){
@@ -284,8 +288,13 @@ export default function App() {
               for(let bit=0;bit<8;bit++){
                 const xx=bx*8+bit;
                 if(xx>=iw) continue;
-                const sxp=Math.min(decoded.width-1,Math.floor(xx/imageScale)), syp=Math.min(decoded.height-1,Math.floor(yy/imageScale));
-                const pi=(syp*decoded.width+sxp)*4;
+                const ox=Math.floor(xx/imageScale), oy=Math.floor(yy/imageScale);
+                let sxp=ox, syp=oy;
+                if(rotation===90){sxp=oy;syp=sourceHeight-1-ox;}
+                else if(rotation===180){sxp=sourceWidth-1-ox;syp=sourceHeight-1-oy;}
+                else if(rotation===270){sxp=sourceWidth-1-oy;syp=ox;}
+                sxp=Math.max(0,Math.min(sourceWidth-1,sxp));syp=Math.max(0,Math.min(sourceHeight-1,syp));
+                const pi=(syp*sourceWidth+sxp)*4;
                 const luminance=0.299*decoded.data[pi]+0.587*decoded.data[pi+1]+0.114*decoded.data[pi+2];
                 if(luminance<165) byte|=(1<<(7-bit));
               }
