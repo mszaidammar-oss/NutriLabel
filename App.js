@@ -51,7 +51,7 @@ export default function App() {
   const addCustomElement = (type, value, orientation='h') => {
     pushUndo();
     const id = 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000);
-    const item = {id,type,text:value || 'نص جديد',emoji:type==='emoji'?value:'',imageBase64:type==='image'?value:null,orientation,length:24};
+    const item = {id,type,text:type==='image'?'صورة':(value || 'نص جديد'),emoji:type==='emoji'?value:'',imageBase64:type==='image'?value:null,orientation,length:24};
     setCustomElements(old=>[...old,item]);
     setElementPositions(old=>({...old,[id]:{x:0,y:0}}));
     setFontSizes(old=>({...old,[id]:1}));
