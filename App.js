@@ -27,11 +27,6 @@ export default function App() {
   const [saved, setSaved] = useState([]);
   const [printHistory, setPrintHistory] = useState([]);
   const [editingId, setEditingId] = useState(null);
-  const [folders, setFolders] = useState([]);
-  const [folderName, setFolderName] = useState('');
-  const [activeFolder, setActiveFolder] = useState('all');
-  const [renamingFolderId, setRenamingFolderId] = useState(null);
-  const [renamingFolderName, setRenamingFolderName] = useState('');
   const [page, setPage] = useState('home');
   const [selectedFontKey, setSelectedFontKey] = useState('name');
   const [selectedElement, setSelectedElement] = useState('name');
@@ -108,35 +103,6 @@ export default function App() {
     AsyncStorage.getItem('caloriesgram_print_history').then(raw => { if (raw) setPrintHistory(JSON.parse(raw)); }).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    AsyncStorage.getItem('caloriesgram_folders').then(raw => { if (raw) setFolders(JSON.parse(raw)); }).catch(() => {});
-  }, []);
-  const persistFolders = async (items) => { setFolders(items); await AsyncStorage.setItem('caloriesgram_folders', JSON.stringify(items)); };
-  const createFolder = async () => {
-    const name = folderName.trim();
-    if (!name) return Alert.alert('اسم المجلد مطلوب');
-    if (folders.some(f => f.name.toLowerCase() === name.toLowerCase())) return Alert.alert('المجلد موجود');
-    await persistFolders([...folders, { id: String(Date.now()), name }]); setFolderName('');
-  };
-  const renameFolder = (folder) => {
-    setRenamingFolderId(folder.id);
-    setRenamingFolderName(folder.name);
-  };
-  const confirmRenameFolder = async () => {
-    const name = renamingFolderName.trim();
-    if (!name) return Alert.alert('اسم المجلد مطلوب');
-    if (folders.some(f => f.id !== renamingFolderId && f.name.toLowerCase() === name.toLowerCase())) return Alert.alert('المجلد موجود');
-    await persistFolders(folders.map(f => f.id === renamingFolderId ? { ...f, name } : f));
-    setRenamingFolderId(null);
-    setRenamingFolderName('');
-  };
-  const moveSticker = async (item, folderId) => {
-    await persistSaved(saved.map(x => x.id === item.id ? { ...x, folderId: folderId || null } : x));
-  };
-  const removeFolder = (folder) => Alert.alert('حذف المجلد؟', 'سيتم نقل الستيكرات إلى غير مصنف ولن تُحذف.', [
-    {text:'إلغاء',style:'cancel'},
-    {text:'حذف',style:'destructive',onPress:async()=>{await persistSaved(saved.map(x=>x.folderId===folder.id?{...x,folderId:null}:x)); await persistFolders(folders.filter(f=>f.id!==folder.id)); if(activeFolder===folder.id)setActiveFolder('all');}}
-  ]);
   const persistSaved = async (items) => {
     setSaved(items);
     await AsyncStorage.setItem('nutrilabel_saved_stickers', JSON.stringify(items));
@@ -144,7 +110,7 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations }, folderId: activeFolder === 'all' ? (saved.find(x=>x.id===editingId)?.folderId || null) : (activeFolder === 'none' ? null : activeFolder), createdAt: new Date().toISOString() };
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations }, createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
