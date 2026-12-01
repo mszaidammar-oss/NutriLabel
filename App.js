@@ -369,8 +369,8 @@ export default function App() {
               </View>
             </Pressable>
             <View style={styles.labelFileActions}>
-              <Pressable style={styles.labelFileAction} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(item.id); setPage('editor'); }}><Text style={styles.folderAction}>تعديل / طباعة</Text></Pressable>
-              <Pressable style={styles.labelFileAction} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(null); setPage('editor'); }}><Text style={styles.folderAction}>نسخ</Text></Pressable>
+              <Pressable style={styles.labelFileAction} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(item.id); setPage('editor'); }}><Text style={styles.libraryAction}>تعديل / طباعة</Text></Pressable>
+              <Pressable style={styles.labelFileAction} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(null); setPage('editor'); }}><Text style={styles.libraryAction}>نسخ</Text></Pressable>
               <Pressable style={styles.labelFileAction} onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
             </View>
           </View>
@@ -399,7 +399,7 @@ export default function App() {
               <Text style={styles.deviceName}>{item.name}</Text>
               <Text style={styles.deviceAddress}>{new Date(item.printedAt).toLocaleString()}</Text>
             </Pressable>
-            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setEditingId(null); }}><Text style={styles.folderAction}>فتح</Text></Pressable>
+            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setEditingId(null); }}><Text style={styles.libraryAction}>فتح</Text></Pressable>
           </View>
         ))}
       </View>
@@ -504,11 +504,7 @@ const styles = StyleSheet.create({
   secondaryButton: { borderWidth: 1, borderColor: '#1F6B55', borderRadius: 12, padding: 13, alignItems: 'center', marginBottom: 8 },
   secondaryText: { color: '#1F6B55', fontWeight: '800' },
   device: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
-  folderRow: { flexDirection: 'row', flexWrap: 'wrap', marginVertical: 10 },
-  folderChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F2F7F3', paddingHorizontal: 8, borderRadius: 10 },
-  folderSelected: { color: '#16A34A', fontWeight: '900' },
-  folderText: { color: '#1F6B55', fontWeight: '800', padding: 6 },
-  folderAction: { color: '#75857B', fontSize: 11 },
+  libraryAction: { color: '#75857B', fontSize: 11 },
   savedItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
   savedOpen: { flex: 1, paddingVertical: 3 },
   labelFileCard:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E8EEEA',borderRadius:15,padding:10,marginTop:11},
