@@ -312,7 +312,7 @@ export default function App() {
         <Text style={styles.sectionTitle}>مركز الأدوات</Text>
         <Text style={styles.hint}>اختصارات لإدارة عملك اليومي. أدوات QR والباركود واستيراد Excel ستكون ضمن مراحل التطوير التالية.</Text>
         <Pressable style={styles.toolRow} onPress={() => setPage('editor')}><Text style={styles.toolIcon}>✎</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إنشاء ملصق</Text><Text style={styles.deviceAddress}>إدخال القيم ومعاينة التصميم</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
-        <Pressable style={styles.toolRow} onPress={() => setPage('library')}><Text style={styles.toolIcon}>▤</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إدارة المجلدات</Text><Text style={styles.deviceAddress}>ترتيب وحفظ الملصقات</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
+        <Pressable style={styles.toolRow} onPress={() => setPage('library')}><Text style={styles.toolIcon}>▤</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>الستيكرات المحفوظة</Text><Text style={styles.deviceAddress}>فتح التصاميم وتعديلها</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
         <Pressable style={styles.toolRow} onPress={() => setPage('printer')}><Text style={styles.toolIcon}>▣</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إعدادات الطابعة</Text><Text style={styles.deviceAddress}>Bluetooth وTSPL والطباعة</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
       </View>}
       {page === 'editor' && <View style={styles.editorWorkspace}>
@@ -336,7 +336,7 @@ export default function App() {
             </Pressable>)}
           </View>
         </View>
-        <Text style={styles.canvasHint}>المعاينة بمقاس الملصق · اضغط على النص واسحبه لتغيير مكانه</Text>
+        <Text style={styles.canvasHint}>حدد العنصر ثم اسحبه، أو استخدم أسهم التحريك الدقيقة أسفل أدواته</Text>
         <View style={styles.editorActionBar}>
           <Pressable style={styles.editorAction} onPress={()=>setShowEditorFields(v=>!v)}><Text style={styles.editorActionIcon}>▦</Text><Text style={styles.editorActionText}>Module</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={deleteSelected}><Text style={styles.editorActionIcon}>▤</Text><Text style={styles.editorActionText}>حذف</Text></Pressable>
@@ -364,6 +364,31 @@ export default function App() {
           <Text style={styles.editorFontTitle}>حجم الخط</Text>
           <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Text style={styles.editorFontValue}>{fontSizes[selectedElement].toFixed(1)}×</Text><Pressable style={styles.fontButton} onPress={()=>changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable><Pressable style={styles.fontButton} onPress={resetFontSize}><Text style={styles.resetFontText}>تصفير</Text></Pressable></View>
         </View>
+        {selectedCustom && <View style={styles.editorFieldsPanel}>
+          <Text style={styles.sectionTitle}>خصائص العنصر المحدد</Text>
+          {selectedCustom.type === 'line' && <View style={styles.field}>
+            <Text style={styles.label}>طول الخط</Text>
+            <View style={styles.fontButtons}>
+              <Pressable style={styles.fontButton} onPress={()=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,length:Math.min(48,(item.length||24)+2)}:item))}><Text style={styles.fontButtonText}>＋</Text></Pressable>
+              <Text style={styles.editorFontValue}>{selectedCustom.length || 24}</Text>
+              <Pressable style={styles.fontButton} onPress={()=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,length:Math.max(4,(item.length||24)-2)}:item))}><Text style={styles.fontButtonText}>−</Text></Pressable>
+            </View>
+          </View>}
+          {['text'].includes(selectedCustom.type) && <View style={styles.field}>
+            <Text style={styles.label}>تعديل النص المحدد</Text>
+            <TextInput style={styles.input} value={selectedCustom.text} onChangeText={value=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:value}:item))} textAlign="right"/>
+          </View>}
+          <Text style={styles.label}>تحريك العنصر بدقة</Text>
+          <View style={styles.movePad}>
+            <Pressable style={styles.moveButton} onPress={()=>moveElement('y',-1)}><Text style={styles.moveButtonText}>↑</Text></Pressable>
+            <View style={styles.moveMiddle}>
+              <Pressable style={styles.moveButton} onPress={()=>moveElement('x',-1)}><Text style={styles.moveButtonText}>←</Text></Pressable>
+              <Pressable style={[styles.moveButton,{backgroundColor:'#66756C'}]} onPress={()=>setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}))}><Text style={styles.moveButtonText}>•</Text></Pressable>
+              <Pressable style={styles.moveButton} onPress={()=>moveElement('x',1)}><Text style={styles.moveButtonText}>→</Text></Pressable>
+            </View>
+            <Pressable style={styles.moveButton} onPress={()=>moveElement('y',1)}><Text style={styles.moveButtonText}>↓</Text></Pressable>
+          </View>
+        </View>}
         <View style={styles.editorBottomBar}><Pressable style={styles.bottomTool} onPress={saveSticker}><Text style={styles.bottomToolIcon}>▣</Text><Text style={styles.bottomToolText}>Save</Text></Pressable><Pressable style={styles.printCircle} onPress={print} disabled={busy}><Text style={styles.printCircleText}>{busy?'…':'▣'}</Text></Pressable><Pressable style={styles.bottomTool} onPress={()=>setPage('printer')}><Text style={styles.bottomToolIcon}>⚙</Text><Text style={styles.bottomToolText}>Set up</Text></Pressable></View>
       </View>}
       {page === 'library' && <View style={styles.filesPage}>
