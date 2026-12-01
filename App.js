@@ -42,13 +42,14 @@ export default function App() {
   const [lockedElements, setLockedElements] = useState({});
   const [fontFamilies, setFontFamilies] = useState({});
   const [elementRotations, setElementRotations] = useState({});
-  const rotateSelected = () => setElementRotations(old => ({...old,[selectedElement]:(((old[selectedElement]||0)+90)%360)}));
+  const rotateSelected = () => { pushUndo(); setElementRotations(old => ({...old,[selectedElement]:(((old[selectedElement]||0)+90)%360)})); };
   const [newText, setNewText] = useState('');
   const [pendingElementType, setPendingElementType] = useState('text');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const foodEmojis = ['🍗','🍚','🥗','🥑','🍎','🥦','🥕','🍅','🍳','🥩','🍝','🍞','🧀','🍓','🍌','🍕'];
   const fontOptions = [{label:'صغير',face:'1'},{label:'متوسط',face:'2'},{label:'كبير',face:'3'},{label:'عريض',face:'4'},{label:'ضخم',face:'5'},{label:'OCR A',face:'6'},{label:'OCR B',face:'7'},{label:'كلاسيكي',face:'8'}];
   const addCustomElement = (type, value, orientation='h') => {
+    pushUndo();
     const id = 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000);
     const item = {id,type,text:value || 'نص جديد',emoji:type==='emoji'?value:'',imageBase64:type==='image'?value:null,orientation,length:24};
     setCustomElements(old=>[...old,item]);
@@ -57,6 +58,7 @@ export default function App() {
     setSelectedElement(id); setSelectedFontKey(id);
   };
   const duplicateSelected = () => {
+    pushUndo();
     const existing=customElements.find(x=>x.id===selectedElement);
     const baseText={name:data.name,weight:'WEIGHT: '+data.weight+' g',calories:'CALORIES: '+data.calories+' kcal',carbs:'CARB: '+data.carbs+' g',protein:'PROTEIN: '+data.protein+' g',fat:'FAT: '+data.fat+' g',fiber:'FIBER: '+data.fiber+' g'};
     const item=existing || {id:selectedElement,type:'text',text:baseText[selectedElement]||String(data[selectedElement]||'')};
@@ -69,6 +71,7 @@ export default function App() {
     setSelectedElement(id);setSelectedFontKey(id);
   };
   const deleteSelected = () => {
+    pushUndo();
     if(customElements.some(x=>x.id===selectedElement)){
       setCustomElements(old=>old.filter(x=>x.id!==selectedElement));
       setSelectedElement('name');setSelectedFontKey('name');
@@ -103,11 +106,32 @@ export default function App() {
     }
   };
 
+  const undoStack = useRef([]);
+  const pushUndo = () => {
+    undoStack.current = [...undoStack.current.slice(-19), {
+      data:{...data}, elementPositions:{...elementPositions}, fontSizes:{...fontSizes},
+      customElements:[...customElements], lockedElements:{...lockedElements},
+      fontFamilies:{...fontFamilies}, elementRotations:{...elementRotations}
+    }];
+  };
+  const undo = () => {
+    const snapshot=undoStack.current.pop();
+    if(!snapshot){Alert.alert('لا يوجد تراجع','ما في تعديل سابق للتراجع عنه.');return;}
+    setData(snapshot.data);setElementPositions(snapshot.elementPositions);setFontSizes(snapshot.fontSizes);
+    setCustomElements(snapshot.customElements);setLockedElements(snapshot.lockedElements);
+    setFontFamilies(snapshot.fontFamilies);setElementRotations(snapshot.elementRotations);
+  };
+  const clearCanvas = () => Alert.alert('مسح عناصر الملصق؟','سيتم حذف العناصر المضافة ومسح بيانات التغذية مع إبقاء اسم المنتج.',[
+    {text:'إلغاء',style:'cancel'},
+    {text:'مسح',style:'destructive',onPress:()=>{pushUndo();setCustomElements([]);setElementPositions(initialPositions);setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});setFontFamilies({});setElementRotations({});setLockedElements({});setData(old=>({...old,weight:'',calories:'',carbs:'',protein:'',fat:'',fiber:''}));setSelectedElement('name');}}
+  ]);
+
   const dragStart = useRef(null);
   const dragHandlers = (key) => ({
     onStartShouldSetResponder: () => true,
     onMoveShouldSetResponder: () => true,
     onResponderGrant: (event) => {
+      pushUndo();
       setSelectedElement(key); setSelectedFontKey(key);
       dragStart.current = { key, x: event.nativeEvent.pageX, y: event.nativeEvent.pageY, origin: elementPositions[key] || {x:0,y:0} };
     },
@@ -121,7 +145,7 @@ export default function App() {
     onResponderRelease: () => { dragStart.current = null; },
     onResponderTerminate: () => { dragStart.current = null; }
   });
-  const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))}));
+  const changeFontSize = (delta) => { pushUndo(); setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))})); };
   const resetFontSize = () => setFontSizes(old => ({...old,[selectedElement]:1}));
 
   useEffect(() => {
@@ -367,6 +391,8 @@ export default function App() {
         <View style={styles.editorActionBar}>
           <Pressable style={styles.editorAction} onPress={()=>setShowEditorFields(v=>!v)}><Text style={styles.editorActionIcon}>▦</Text><Text style={styles.editorActionText}>Module</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={rotateSelected}><Text style={styles.editorActionIcon}>↻</Text><Text style={styles.editorActionText}>تدوير 90°</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={undo}><Text style={styles.editorActionIcon}>↶</Text><Text style={styles.editorActionText}>تراجع</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={clearCanvas}><Text style={styles.editorActionIcon}>⌫</Text><Text style={styles.editorActionText}>مسح الكل</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={deleteSelected}><Text style={styles.editorActionIcon}>▤</Text><Text style={styles.editorActionText}>حذف</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={duplicateSelected}><Text style={styles.editorActionIcon}>▣</Text><Text style={styles.editorActionText}>نسخ</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={toggleLockSelected}><Text style={styles.editorActionIcon}>{lockedElements[selectedElement]?'🔒':'🔓'}</Text><Text style={styles.editorActionText}>{lockedElements[selectedElement]?'فتح':'قفل'}</Text></Pressable>
