@@ -1,10 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, TextInput, ScrollView, StyleSheet, Pressable,
+  View, Text, TextInput, ScrollView, StyleSheet, Pressable, Image,
   Alert, ActivityIndicator, Platform, PermissionsAndroid
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
+import jpeg from 'jpeg-js';
+import { decode as decodeBase64 } from 'base64-arraybuffer';
 
 const initialPositions = {name:{x:0,y:0},weight:{x:0,y:0},calories:{x:0,y:0},carbs:{x:0,y:0},protein:{x:0,y:0},fat:{x:0,y:0},fiber:{x:0,y:0}};
 const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '', labelWidth: '50', labelHeight: '40', copies: '1', fontScale: '1', printDensity: '8', printSpeed: '4', labelGap: '2' };
@@ -27,11 +31,6 @@ export default function App() {
   const [saved, setSaved] = useState([]);
   const [printHistory, setPrintHistory] = useState([]);
   const [editingId, setEditingId] = useState(null);
-  const [folders, setFolders] = useState([]);
-  const [folderName, setFolderName] = useState('');
-  const [activeFolder, setActiveFolder] = useState('all');
-  const [renamingFolderId, setRenamingFolderId] = useState(null);
-  const [renamingFolderName, setRenamingFolderName] = useState('');
   const [page, setPage] = useState('home');
   const [selectedFontKey, setSelectedFontKey] = useState('name');
   const [selectedElement, setSelectedElement] = useState('name');
@@ -42,28 +41,37 @@ export default function App() {
   const [customElements, setCustomElements] = useState([]);
   const [lockedElements, setLockedElements] = useState({});
   const [fontFamilies, setFontFamilies] = useState({});
+  const [elementRotations, setElementRotations] = useState({});
+  const rotateSelected = () => { pushUndo(); setElementRotations(old => ({...old,[selectedElement]:(((old[selectedElement]||0)+90)%360)})); };
   const [newText, setNewText] = useState('');
+  const [pendingElementType, setPendingElementType] = useState('text');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const foodEmojis = ['🍗','🍚','🥗','🥑','🍎','🥦','🥕','🍅','🍳','🥩','🍝','🍞','🧀','🍓','🍌','🍕'];
-  const fontOptions = [{label:'عادي',face:'1'},{label:'سميك',face:'2'},{label:'كلاسيكي',face:'3'},{label:'رفيع',face:'4'}];
+  const fontOptions = [{label:'صغير',face:'1'},{label:'متوسط',face:'2'},{label:'كبير',face:'3'},{label:'عريض',face:'4'},{label:'ضخم',face:'5'},{label:'OCR A',face:'6'},{label:'OCR B',face:'7'},{label:'كلاسيكي',face:'8'}];
   const addCustomElement = (type, value, orientation='h') => {
+    pushUndo();
     const id = 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000);
-    const item = {id,type,text:value || 'نص جديد',emoji:type==='emoji'?value:'',orientation,length:24};
+    const item = {id,type,text:type==='image'?'صورة':(value || 'نص جديد'),emoji:type==='emoji'?value:'',imageBase64:type==='image'?value:null,orientation,length:24};
     setCustomElements(old=>[...old,item]);
     setElementPositions(old=>({...old,[id]:{x:0,y:0}}));
     setFontSizes(old=>({...old,[id]:1}));
     setSelectedElement(id); setSelectedFontKey(id);
   };
   const duplicateSelected = () => {
-    const item=customElements.find(x=>x.id===selectedElement);
-    if(!item){Alert.alert('نسخ العنصر','يمكن نسخ النصوص والخطوط والإيموجي المضافة.');return;}
+    pushUndo();
+    const existing=customElements.find(x=>x.id===selectedElement);
+    const baseText={name:data.name,weight:'WEIGHT: '+data.weight+' g',calories:'CALORIES: '+data.calories+' kcal',carbs:'CARB: '+data.carbs+' g',protein:'PROTEIN: '+data.protein+' g',fat:'FAT: '+data.fat+' g',fiber:'FIBER: '+data.fiber+' g'};
+    const item=existing || {id:selectedElement,type:'text',text:baseText[selectedElement]||String(data[selectedElement]||'')};
     const id='item_'+Date.now();
     setCustomElements(old=>[...old,{...item,id}]);
     setElementPositions(old=>({...old,[id]:{x:(old[selectedElement]?.x||0)+2,y:(old[selectedElement]?.y||0)+2}}));
     setFontSizes(old=>({...old,[id]:fontSizes[selectedElement]||1}));
+    setFontFamilies(old=>({...old,[id]:fontFamilies[selectedElement]||'1'}));
+    setElementRotations(old=>({...old,[id]:elementRotations[selectedElement]||0}));
     setSelectedElement(id);setSelectedFontKey(id);
   };
   const deleteSelected = () => {
+    pushUndo();
     if(customElements.some(x=>x.id===selectedElement)){
       setCustomElements(old=>old.filter(x=>x.id!==selectedElement));
       setSelectedElement('name');setSelectedFontKey('name');
@@ -74,11 +82,56 @@ export default function App() {
   const selectedFontName = fontOptions.find(x=>x.face===(fontFamilies[selectedElement]||'1'))?.label || 'عادي';
   const cycleFont = () => setFontFamilies(old=>({...old,[selectedElement]:fontOptions[(fontOptions.findIndex(x=>x.face===(old[selectedElement]||'1'))+1)%fontOptions.length].face}));
 
+  const pickImage = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('إذن الصور مطلوب', 'اسمح للتطبيق بالوصول إلى الصور لإضافتها إلى الملصق.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 0.85
+      });
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+      const prepared = await ImageManipulator.manipulateAsync(
+        result.assets[0].uri,
+        [{ resize: { width: 480 } }],
+        { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true }
+      );
+      if (prepared.base64) addCustomElement('image', prepared.base64);
+    } catch (e) {
+      Alert.alert('تعذرت إضافة الصورة', String(e?.message || e));
+    }
+  };
+
+  const undoStack = useRef([]);
+  const pushUndo = () => {
+    undoStack.current = [...undoStack.current.slice(-19), {
+      data:{...data}, elementPositions:{...elementPositions}, fontSizes:{...fontSizes},
+      customElements:[...customElements], lockedElements:{...lockedElements},
+      fontFamilies:{...fontFamilies}, elementRotations:{...elementRotations}
+    }];
+  };
+  const undo = () => {
+    const snapshot=undoStack.current.pop();
+    if(!snapshot){Alert.alert('لا يوجد تراجع','ما في تعديل سابق للتراجع عنه.');return;}
+    setData(snapshot.data);setElementPositions(snapshot.elementPositions);setFontSizes(snapshot.fontSizes);
+    setCustomElements(snapshot.customElements);setLockedElements(snapshot.lockedElements);
+    setFontFamilies(snapshot.fontFamilies);setElementRotations(snapshot.elementRotations);
+  };
+  const clearCanvas = () => Alert.alert('مسح عناصر الملصق؟','سيتم حذف العناصر المضافة ومسح بيانات التغذية مع إبقاء اسم المنتج.',[
+    {text:'إلغاء',style:'cancel'},
+    {text:'مسح',style:'destructive',onPress:()=>{pushUndo();setCustomElements([]);setElementPositions(initialPositions);setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});setFontFamilies({});setElementRotations({});setLockedElements({});setData(old=>({...old,weight:'',calories:'',carbs:'',protein:'',fat:'',fiber:''}));setSelectedElement('name');}}
+  ]);
+
   const dragStart = useRef(null);
   const dragHandlers = (key) => ({
     onStartShouldSetResponder: () => true,
     onMoveShouldSetResponder: () => true,
     onResponderGrant: (event) => {
+      pushUndo();
       setSelectedElement(key); setSelectedFontKey(key);
       dragStart.current = { key, x: event.nativeEvent.pageX, y: event.nativeEvent.pageY, origin: elementPositions[key] || {x:0,y:0} };
     },
@@ -92,7 +145,7 @@ export default function App() {
     onResponderRelease: () => { dragStart.current = null; },
     onResponderTerminate: () => { dragStart.current = null; }
   });
-  const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))}));
+  const changeFontSize = (delta) => { pushUndo(); setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))})); };
   const resetFontSize = () => setFontSizes(old => ({...old,[selectedElement]:1}));
 
   useEffect(() => {
@@ -105,35 +158,6 @@ export default function App() {
     AsyncStorage.getItem('caloriesgram_print_history').then(raw => { if (raw) setPrintHistory(JSON.parse(raw)); }).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    AsyncStorage.getItem('caloriesgram_folders').then(raw => { if (raw) setFolders(JSON.parse(raw)); }).catch(() => {});
-  }, []);
-  const persistFolders = async (items) => { setFolders(items); await AsyncStorage.setItem('caloriesgram_folders', JSON.stringify(items)); };
-  const createFolder = async () => {
-    const name = folderName.trim();
-    if (!name) return Alert.alert('اسم المجلد مطلوب');
-    if (folders.some(f => f.name.toLowerCase() === name.toLowerCase())) return Alert.alert('المجلد موجود');
-    await persistFolders([...folders, { id: String(Date.now()), name }]); setFolderName('');
-  };
-  const renameFolder = (folder) => {
-    setRenamingFolderId(folder.id);
-    setRenamingFolderName(folder.name);
-  };
-  const confirmRenameFolder = async () => {
-    const name = renamingFolderName.trim();
-    if (!name) return Alert.alert('اسم المجلد مطلوب');
-    if (folders.some(f => f.id !== renamingFolderId && f.name.toLowerCase() === name.toLowerCase())) return Alert.alert('المجلد موجود');
-    await persistFolders(folders.map(f => f.id === renamingFolderId ? { ...f, name } : f));
-    setRenamingFolderId(null);
-    setRenamingFolderName('');
-  };
-  const moveSticker = async (item, folderId) => {
-    await persistSaved(saved.map(x => x.id === item.id ? { ...x, folderId: folderId || null } : x));
-  };
-  const removeFolder = (folder) => Alert.alert('حذف المجلد؟', 'سيتم نقل الستيكرات إلى غير مصنف ولن تُحذف.', [
-    {text:'إلغاء',style:'cancel'},
-    {text:'حذف',style:'destructive',onPress:async()=>{await persistSaved(saved.map(x=>x.folderId===folder.id?{...x,folderId:null}:x)); await persistFolders(folders.filter(f=>f.id!==folder.id)); if(activeFolder===folder.id)setActiveFolder('all');}}
-  ]);
   const persistSaved = async (items) => {
     setSaved(items);
     await AsyncStorage.setItem('nutrilabel_saved_stickers', JSON.stringify(items));
@@ -141,7 +165,7 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies }, folderId: activeFolder === 'all' ? (saved.find(x=>x.id===editingId)?.folderId || null) : (activeFolder === 'none' ? null : activeFolder), createdAt: new Date().toISOString() };
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations }, createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
@@ -235,22 +259,56 @@ export default function App() {
       'DENSITY ' + Math.min(15, Math.max(0, Number(data.printDensity) || 8)),
       'DIRECTION 1',
       'CLS',
-      'TEXT ' + px('name',20) + ',' + py('name',8) + ',"' + (fontFamilies.name||'3') + '",0,' + fx('name') + ',' + fy('name') + ',"' + name + '"',
+      'TEXT ' + px('name',20) + ',' + py('name',8) + ',"' + (fontFamilies.name||'3') + '",' + (elementRotations.name||0) + ',' + fx('name') + ',' + fy('name') + ',"' + name + '"',
       'BAR ' + x(15) + ',' + y(60) + ',' + Math.max(1,Math.round(350 * layoutScale)) + ',' + Math.max(1,Math.round(2 * layoutScale)),
-      'TEXT ' + px('weight',20) + ',' + py('weight',76) + ',"' + (fontFamilies.weight||'1') + '",0,' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
-      'TEXT ' + px('calories',20) + ',' + py('calories',120) + ',"' + (fontFamilies.calories||'1') + '",0,' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
-      'TEXT ' + px('carbs',20) + ',' + py('carbs',164) + ',"' + (fontFamilies.carbs||'1') + '",0,' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
-      'TEXT ' + px('protein',20) + ',' + py('protein',208) + ',"' + (fontFamilies.protein||'1') + '",0,' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
-      'TEXT ' + px('fat',20) + ',' + py('fat',252) + ',"' + (fontFamilies.fat||'1') + '",0,' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
-      'TEXT ' + px('fiber',20) + ',' + py('fiber',296) + ',"' + (fontFamilies.fiber||'1') + '",0,' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
+      data.weight ? 'TEXT ' + px('weight',20) + ',' + py('weight',76) + ',"' + (fontFamilies.weight||'1') + '",' + (elementRotations.weight||0) + ',' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"' : '',
+      data.calories ? 'TEXT ' + px('calories',20) + ',' + py('calories',120) + ',"' + (fontFamilies.calories||'1') + '",' + (elementRotations.calories||0) + ',' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"' : '',
+      data.carbs ? 'TEXT ' + px('carbs',20) + ',' + py('carbs',164) + ',"' + (fontFamilies.carbs||'1') + '",' + (elementRotations.carbs||0) + ',' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"' : '',
+      data.protein ? 'TEXT ' + px('protein',20) + ',' + py('protein',208) + ',"' + (fontFamilies.protein||'1') + '",' + (elementRotations.protein||0) + ',' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"' : '',
+      data.fat ? 'TEXT ' + px('fat',20) + ',' + py('fat',252) + ',"' + (fontFamilies.fat||'1') + '",' + (elementRotations.fat||0) + ',' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"' : '',
+      data.fiber ? 'TEXT ' + px('fiber',20) + ',' + py('fiber',296) + ',"' + (fontFamilies.fiber||'1') + '",' + (elementRotations.fiber||0) + ',' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"' : '',
       ...customElements.map(item => {
         const pos=elementPositions[item.id]||{x:0,y:0};
-        if(item.type==='line') return 'BAR '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+Math.max(1,Math.round((item.orientation==='v'?2:item.length*8)*layoutScale))+','+Math.max(1,Math.round((item.orientation==='v'?item.length*8:2)*layoutScale));
+        if(item.type==='line') { const lineScale=fontSizes[item.id]||1, vertical=(item.orientation==='v')!==(((elementRotations[item.id]||0)%180)===90); return 'BAR '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+Math.max(1,Math.round((vertical?2:item.length*8*lineScale)*layoutScale))+','+Math.max(1,Math.round((vertical?item.length*8*lineScale:2)*layoutScale)); }
         const words={'🍗':'CHICKEN','🍚':'RICE','🥗':'SALAD','🥑':'AVOCADO','🍎':'APPLE','🥦':'BROCCOLI','🥕':'CARROT','🍅':'TOMATO','🍳':'EGG','🥩':'MEAT','🍝':'PASTA','🍞':'BREAD','🧀':'CHEESE','🍓':'STRAWBERRY','🍌':'BANANA','🍕':'PIZZA'};
         const printable=item.type==='emoji'?(words[item.emoji]||'FOOD'):String(item.text||'').replace(/[\\r\\n"]/g,' ').slice(0,28);
         const face=fontFamilies[item.id]||'1';
+        if(item.type==='image' && item.imageBase64) {
+          const decoded=jpeg.decode(new Uint8Array(decodeBase64(item.imageBase64)),{useTArray:true});
+          const rotation=elementRotations[item.id]||0;
+          const rotated=(rotation===90||rotation===270);
+          const sourceWidth=decoded.width, sourceHeight=decoded.height;
+          const outputWidth=rotated?sourceHeight:sourceWidth, outputHeight=rotated?sourceWidth:sourceHeight;
+          const imageScale=Math.min(1,240/outputWidth,160/outputHeight)*(fontSizes[item.id]||1);
+          const iw=Math.max(1,Math.round(outputWidth*imageScale)), ih=Math.max(1,Math.round(outputHeight*imageScale)), rowBytes=Math.ceil(iw/8);
+          let bitmap='';
+          for(let yy=0;yy<ih;yy++){
+            for(let bx=0;bx<rowBytes;bx++){
+              let byte=0;
+              for(let bit=0;bit<8;bit++){
+                const xx=bx*8+bit;
+                if(xx>=iw) continue;
+                const ox=Math.floor(xx/imageScale), oy=Math.floor(yy/imageScale);
+                let sxp=ox, syp=oy;
+                if(rotation===90){sxp=oy;syp=sourceHeight-1-ox;}
+                else if(rotation===180){sxp=sourceWidth-1-ox;syp=sourceHeight-1-oy;}
+                else if(rotation===270){sxp=sourceWidth-1-oy;syp=ox;}
+                sxp=Math.max(0,Math.min(sourceWidth-1,sxp));syp=Math.max(0,Math.min(sourceHeight-1,syp));
+                const pi=(syp*sourceWidth+sxp)*4;
+                const luminance=0.299*decoded.data[pi]+0.587*decoded.data[pi+1]+0.114*decoded.data[pi+2];
+                if(luminance<165) byte|=(1<<(7-bit));
+              }
+              bitmap+=byte.toString(16).padStart(2,'0').toUpperCase();
+            }
+          }
+          return 'BITMAP '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+rowBytes+','+ih+',0,'+bitmap;
+        }
+        if(item.type==='barcode') return 'BARCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',\"128\",'+Math.max(20,Math.round(60*(fontSizes[item.id]||1)))+',1,'+(elementRotations[item.id]||0)+',2,4,\"'+String(item.text||'123456789').replace(/[^A-Za-z0-9 .\-_$\/+%]/g,'').slice(0,30)+'\"';
+        if(item.type==='shape') { const shapeScale=fontSizes[item.id]||1, shapeW=item.text==='circle'?80:120, shapeH=80, rotatedShape=((elementRotations[item.id]||0)%180)===90, sx=x(20+pos.x*8), sy=y(20+pos.y*8), ex=sx+Math.round((rotatedShape?shapeH:shapeW)*layoutScale*shapeScale), ey=sy+Math.round((rotatedShape?shapeW:shapeH)*layoutScale*shapeScale), th=Math.max(1,Math.round(2*layoutScale)); if(item.text==='circle'||item.text==='oval') return 'ELLIPSE '+sx+','+sy+','+ex+','+ey+','+th; if(item.text==='triangle') return ['LINE '+sx+','+ey+','+Math.round((sx+ex)/2)+','+sy+','+th,'LINE '+Math.round((sx+ex)/2)+','+sy+','+ex+','+ey+','+th,'LINE '+ex+','+ey+','+sx+','+ey+','+th].join('\r\n'); return 'BOX '+sx+','+sy+','+ex+','+ey+','+th; }
+        if(item.type==='qr') return 'QRCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',L,'+Math.max(1,Math.round(4*(fontSizes[item.id]||1)))+',A,'+(elementRotations[item.id]||0)+',\"'+String(item.text||'CALORIES GRAM').replace(/[\\r\\n\"]/g,' ').slice(0,100)+'\"';
+        if(item.type==='table') return [0,1,2,3].map(i=>'BAR '+x(20+pos.x*8+i*56)+','+y(20+pos.y*8)+','+Math.max(1,Math.round(2*layoutScale))+','+Math.max(1,Math.round(120*layoutScale))).concat([0,1,2,3].map(i=>'BAR '+x(20+pos.x*8)+','+y(20+pos.y*8+i*40)+','+Math.max(1,Math.round(168*layoutScale))+','+Math.max(1,Math.round(2*layoutScale)))).join('\r\n');
         const size=Math.max(1,Math.round(layoutScale*(fontSizes[item.id]||1)*2));
-        return 'TEXT '+x(20+pos.x*8)+','+y(20+pos.y*8)+',"'+face+'",0,'+size+','+size+',"'+printable+'"';
+        return 'TEXT '+x(20+pos.x*8)+','+y(20+pos.y*8)+',"'+face+'",'+(elementRotations[item.id]||0)+','+size+','+size+',"'+printable+'"';
       }),
       'PRINT ' + Math.min(1000, Math.max(1, parseInt(data.copies, 10) || 1)) + ',1',
       ''
@@ -269,7 +327,7 @@ export default function App() {
     setBusy(true);
     try {
       await RNBluetoothClassic.writeToDevice(selected.address, makeTspl());
-      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes }, printedAt: new Date().toISOString() };
+      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations }, printedAt: new Date().toISOString() };
       const nextHistory = [entry, ...printHistory].slice(0, 30);
       setPrintHistory(nextHistory);
       await AsyncStorage.setItem('caloriesgram_print_history', JSON.stringify(nextHistory));
@@ -290,38 +348,31 @@ export default function App() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      {page !== 'editor' && <View style={styles.header}>
-        <Text style={styles.brand}>CALORIES GRAM</Text>
-        <Text style={styles.subtitle}>ملصقاتك الغذائية… جاهزة للطباعة</Text>
-        <View style={styles.headerTag}><Text style={styles.headerTagText}>{page === 'home' ? 'إدارة الملصقات الغذائية' : page === 'editor' ? 'أنشئ ملصقك بطريقتك' : page === 'library' ? 'كل تصاميمك بمكان واحد' : 'إعداد وربط الطابعة'}</Text></View>
-      </View>}
-
       {page === 'home' && <View>
         <View style={styles.welcomeCard}>
           <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
           <Text style={styles.welcomeCopy}>صمّم ملصقاتك الغذائية، رتّبها واطبعها بسهولة.</Text>
-          <Pressable style={styles.heroButton} onPress={() => { setData(initial); setEditingId(null); setCustomElements([]); setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setLockedElements({}); setFontFamilies({}); setPage('editor'); }}><Text style={styles.heroButtonText}>＋ إنشاء ملصق جديد</Text></Pressable>
+          <Pressable style={styles.heroButton} onPress={() => { setData(initial); setEditingId(null); setCustomElements([]); setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setLockedElements({}); setFontFamilies({}); setElementRotations({}); setPage('editor'); }}><Text style={styles.heroButtonText}>＋ إنشاء ملصق جديد</Text></Pressable>
         </View>
         <View style={styles.statsRow}>
           <View style={styles.statCard}><Text style={styles.statNumber}>{saved.length}</Text><Text style={styles.statLabel}>تصميم محفوظ</Text></View>
-          <View style={styles.statCard}><Text style={styles.statNumber}>{folders.length}</Text><Text style={styles.statLabel}>مجلد</Text></View>
           <View style={styles.statCard}><Text style={styles.statNumber}>{printHistory.length}</Text><Text style={styles.statLabel}>عملية طباعة</Text></View>
         </View>
         <Text style={styles.homeSectionTitle}>الوصول السريع</Text>
         <View style={styles.quickGrid}>
           <Pressable style={styles.quickCard} onPress={() => setPage('editor')}><Text style={styles.quickIcon}>✎</Text><Text style={styles.quickTitle}>محرر الملصقات</Text><Text style={styles.quickSub}>تصميم ومعاينة</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('library')}><Text style={styles.quickIcon}>▤</Text><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>المجلدات والتصاميم</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('library')}><Text style={styles.quickIcon}>▤</Text><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>كل الملصقات المحفوظة</Text></Pressable>
           <Pressable style={styles.quickCard} onPress={() => setPage('printer')}><Text style={styles.quickIcon}>▣</Text><Text style={styles.quickTitle}>الطباعة</Text><Text style={styles.quickSub}>{connected ? 'الطابعة متصلة' : 'إعدادات Bluetooth'}</Text></Pressable>
           <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><Text style={styles.quickIcon}>⌘</Text><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
         </View>
         <Text style={styles.homeSectionTitle}>آخر التصاميم</Text>
-        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setEditingId(item.id); setPage('editor'); }}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
+        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(item.id); setPage('editor'); }}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
       </View>}
       {page === 'tools' && <View style={styles.section}>
         <Text style={styles.sectionTitle}>مركز الأدوات</Text>
         <Text style={styles.hint}>اختصارات لإدارة عملك اليومي. أدوات QR والباركود واستيراد Excel ستكون ضمن مراحل التطوير التالية.</Text>
         <Pressable style={styles.toolRow} onPress={() => setPage('editor')}><Text style={styles.toolIcon}>✎</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إنشاء ملصق</Text><Text style={styles.deviceAddress}>إدخال القيم ومعاينة التصميم</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
-        <Pressable style={styles.toolRow} onPress={() => setPage('library')}><Text style={styles.toolIcon}>▤</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إدارة المجلدات</Text><Text style={styles.deviceAddress}>ترتيب وحفظ الملصقات</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
+        <Pressable style={styles.toolRow} onPress={() => setPage('library')}><Text style={styles.toolIcon}>▤</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>مكتبتي</Text><Text style={styles.deviceAddress}>ترتيب وحفظ الملصقات</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
         <Pressable style={styles.toolRow} onPress={() => setPage('printer')}><Text style={styles.toolIcon}>▣</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إعدادات الطابعة</Text><Text style={styles.deviceAddress}>Bluetooth وTSPL والطباعة</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
       </View>}
       {page === 'editor' && <View style={styles.editorWorkspace}>
@@ -335,38 +386,42 @@ export default function App() {
         <View style={styles.canvasArea}>
           <View style={styles.rulerSide}><Text style={styles.rulerVertical}>0\n\n10\n\n20\n\n30\n\n40</Text></View>
           <View style={[styles.sticker,styles.editorSticker,{aspectRatio:(Number(data.labelWidth)||50)/(Number(data.labelHeight)||40),padding:12*Math.min((Number(data.labelWidth)||50)/50,(Number(data.labelHeight)||40)/40)}]}>
-            <Pressable {...dragHandlers('name')} style={[selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text style={[styles.stickerName,{fontSize:18*fontSizes.name}]}>{data.name||'اسم المنتج'}</Text></Pressable>
+            <Pressable {...dragHandlers('name')} style={[selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6},{rotate:(elementRotations.name||0)+'deg'}]}]}><Text style={[styles.stickerName,{fontSize:18*fontSizes.name}]}>{data.name||'اسم المنتج'}</Text></Pressable>
             <View style={styles.rule}/>
             {[
               ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
-            ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
-            {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPress={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6}]}]}>
-              {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111111'}}/>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:(fontFamilies[item.id]||'1')==='2'?'900':'700',color:'#111111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
+            ].filter(([label,value])=>value!==''&&value!==null&&value!==undefined).map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6},{rotate:(elementRotations[key]||0)+'deg'}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
+            {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPress={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6},{rotate:(elementRotations[item.id]||0)+'deg'}]}]}>
+              {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3*(fontSizes[item.id]||1),height:item.orientation==='v'?item.length*3*(fontSizes[item.id]||1):2,backgroundColor:'#111111'}}/>:item.type==='table'?<View style={{width:84,height:60,borderWidth:1,borderColor:'#111111',flexDirection:'row'}}>{[0,1,2].map(c=><View key={c} style={{flex:1,borderRightWidth:c<2?1:0,borderColor:'#111111'}}>{[0,1,2].map(r=><View key={r} style={{flex:1,borderBottomWidth:r<2?1:0,borderColor:'#111111'}}/>)}</View>)}</View>:item.type==='image'?<Image source={{uri:'data:image/jpeg;base64,'+item.imageBase64}} style={{width:100*(fontSizes[item.id]||1),height:72*(fontSizes[item.id]||1)}} resizeMode="contain"/>:item.type==='shape'?<View style={{width:(item.text==='circle'?48:70)*(fontSizes[item.id]||1),height:48*(fontSizes[item.id]||1),borderWidth:2,borderColor:'#111111',borderRadius:item.text==='circle'?40:item.text==='oval'?24:0,transform:item.text==='triangle'?[{rotate:'45deg'}]:[]}}/>:item.type==='barcode'?<Text style={{fontSize:24,color:'#111111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:27,color:'#111111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:(fontFamilies[item.id]||'1')==='2'?'900':'700',color:'#111111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
             </Pressable>)}
           </View>
         </View>
         <Text style={styles.canvasHint}>المعاينة بمقاس الملصق · اضغط على النص واسحبه لتغيير مكانه</Text>
         <View style={styles.editorActionBar}>
           <Pressable style={styles.editorAction} onPress={()=>setShowEditorFields(v=>!v)}><Text style={styles.editorActionIcon}>▦</Text><Text style={styles.editorActionText}>Module</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={rotateSelected}><Text style={styles.editorActionIcon}>↻</Text><Text style={styles.editorActionText}>تدوير 90°</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={undo}><Text style={styles.editorActionIcon}>↶</Text><Text style={styles.editorActionText}>تراجع</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={clearCanvas}><Text style={styles.editorActionIcon}>⌫</Text><Text style={styles.editorActionText}>مسح الكل</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={deleteSelected}><Text style={styles.editorActionIcon}>▤</Text><Text style={styles.editorActionText}>حذف</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={duplicateSelected}><Text style={styles.editorActionIcon}>▣</Text><Text style={styles.editorActionText}>نسخ</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={toggleLockSelected}><Text style={styles.editorActionIcon}>{lockedElements[selectedElement]?'🔒':'🔓'}</Text><Text style={styles.editorActionText}>{lockedElements[selectedElement]?'فتح':'قفل'}</Text></Pressable>
-          <Pressable style={styles.editorAction} onPress={()=>{setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}));setFontSizes(old=>({...old,[selectedElement]:1}));}}><Text style={styles.editorActionIcon}>↶</Text><Text style={styles.editorActionText}>Reset</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={()=>{setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}));setFontSizes(old=>({...old,[selectedElement]:1}));setElementRotations(old=>({...old,[selectedElement]:0}));}}><Text style={styles.editorActionIcon}>↶</Text><Text style={styles.editorActionText}>Reset</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={()=>setData(old=>({...old,copies:String(Math.min(1000,(parseInt(old.copies,10)||1)+1))}))}><Text style={styles.editorActionIcon}>▧</Text><Text style={styles.editorActionText}>Multiple</Text></Pressable>
         </View>
         <View style={styles.editorToolsGrid}>
-          { [['T','كتابة نص','text'],['🍴','إيموجي أكل','emoji'],['━','خط أفقي','hline'],['┃','خط عمودي','vline'],['▥','Bar Code','barcode'],['▦','QR Code','qr'],['▢','صورة','graphic'],['⌘','رموز','icon'],['▦','جدول','table'],['X','Excel','excel']].map(([ico,label,key])=><Pressable key={key} style={styles.editorTool} onPress={()=>{if(key==='text'){setShowEditorFields(true);setNewText('');}else if(key==='emoji')setShowEmojiPicker(v=>!v);else if(key==='hline')addCustomElement('line','','h');else if(key==='vline')addCustomElement('line','','v');else Alert.alert(label,'هذه الأداة غير مفعّلة بعد.');}}><Text style={styles.editorToolIcon}>{ico}</Text><Text style={styles.editorToolLabel}>{label}</Text></Pressable>)}
+          { [['T','كتابة نص','text'],['🍴','إيموجي أكل','emoji'],['━','خط أفقي','hline'],['┃','خط عمودي','vline'],['▭','مستطيل','rect'],['◯','دائرة','circle'],['△','مثلث','triangle'],['▥','Bar Code','barcode'],['▦','QR Code','qr'],['▦','جدول','table'],['▢','صورة','graphic'],['⌘','رموز','icon'],['X','Excel','excel']].map(([ico,label,key])=><Pressable key={key} style={styles.editorTool} onPress={()=>{if(key==='text'){setPendingElementType('text');setShowEditorFields(true);setNewText('');}else if(key==='barcode'){setPendingElementType('barcode');setShowEditorFields(true);setNewText('123456789');}else if(key==='qr'){setPendingElementType('qr');setShowEditorFields(true);setNewText('CALORIES GRAM');}else if(key==='table'){addCustomElement('table','');}else if(key==='graphic'){pickImage();}else if(key==='icon'){setShowEmojiPicker(v=>!v);}else if(key==='rect'){addCustomElement('shape','rect');}else if(key==='circle'){addCustomElement('shape','circle');}else if(key==='triangle'){addCustomElement('shape','triangle');}else if(key==='emoji')setShowEmojiPicker(v=>!v);else if(key==='hline')addCustomElement('line','','h');else if(key==='vline')addCustomElement('line','','v');else Alert.alert(label,'هذه الأداة غير مفعّلة بعد.');}}><Text style={styles.editorToolIcon}>{ico}</Text><Text style={styles.editorToolLabel}>{label}</Text></Pressable>)}
         </View>
         {showEmojiPicker&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>إيموجيات الطعام</Text><View style={styles.emojiGrid}>{['🍗','🍚','🥗','🥑','🍎','🥦','🥕','🍅','🍳','🥩','🍝','🍞','🧀','🍓','🍌','🍕'].map(e=><Pressable key={e} style={styles.emojiButton} onPress={()=>{addCustomElement('emoji',e);setShowEmojiPicker(false);}}><Text style={styles.emojiText}>{e}</Text></Pressable>)}</View></View>}
         {showEditorFields&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>بيانات الملصق</Text>
-          <View style={styles.field}><Text style={styles.label}>نص جديد</Text><TextInput style={styles.input} value={newText} onChangeText={setNewText} placeholder="اكتب النص الذي تريد إضافته" textAlign="right"/><Pressable style={styles.secondaryButton} onPress={()=>{if(newText.trim()){addCustomElement('text',newText.trim());setNewText('');}}}><Text style={styles.secondaryText}>إضافة النص إلى الملصق</Text></Pressable></View>
+          <View style={styles.field}><Text style={styles.label}>{pendingElementType==='barcode'?'محتوى الباركود':pendingElementType==='qr'?'محتوى QR Code':'نص جديد'}</Text><TextInput style={styles.input} value={newText} onChangeText={setNewText} placeholder="اكتب المحتوى هنا" textAlign="right"/><Pressable style={styles.secondaryButton} onPress={()=>{if(newText.trim()){addCustomElement(pendingElementType,newText.trim());setNewText('');setShowEditorFields(false);}}}><Text style={styles.secondaryText}>{pendingElementType==='barcode'?'إضافة الباركود':pendingElementType==='qr'?'إضافة QR Code':'إضافة النص إلى الملصق'}</Text></Pressable></View>
           {fields.map(([key,label,numeric])=><View key={key} style={styles.field}><Text style={styles.label}>{label}</Text><TextInput style={styles.input} value={data[key]} onChangeText={v=>setData(old=>({...old,[key]:v}))} placeholder={label} keyboardType={numeric?'decimal-pad':'default'} textAlign="right"/></View>)}
           <View style={styles.field}><Text style={styles.label}>العرض (مم)</Text><TextInput style={styles.input} value={data.labelWidth} onChangeText={v=>setData(old=>({...old,labelWidth:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad"/></View>
           <View style={styles.field}><Text style={styles.label}>الارتفاع (مم)</Text><TextInput style={styles.input} value={data.labelHeight} onChangeText={v=>setData(old=>({...old,labelHeight:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad"/></View>
           <View style={styles.field}><Text style={styles.label}>عدد النسخ</Text><TextInput style={styles.input} value={data.copies} onChangeText={v=>setData(old=>({...old,copies:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad"/></View>
         </View>}
         <View style={styles.editorFontPanel}><Text style={styles.editorFontTitle}>العنصر المحدد: {selectedCustom?(selectedCustom.type==='line'?'خط':selectedCustom.type==='emoji'?'إيموجي':'نص مضاف'):({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]}</Text>
-          <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>setFontFamilies(old=>({...old,[selectedElement]:String(((Number(old[selectedElement]||1))%4)+1)}))}><Text style={styles.fontButtonText}>نوع الخط: {fontOptions[Number(fontFamilies[selectedElement]||1)-1]?.label||'عادي'}</Text></Pressable></View>
+          <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>setFontFamilies(old=>{const index=fontOptions.findIndex(x=>x.face===(old[selectedElement]||'1'));return {...old,[selectedElement]:fontOptions[(index+1)%fontOptions.length].face};})}><Text style={styles.fontButtonText}>نوع الخط: {fontOptions[Number(fontFamilies[selectedElement]||1)-1]?.label||'عادي'}</Text></Pressable></View>
+          {(selectedCustom?.type==='text'||selectedCustom?.type==='barcode'||selectedCustom?.type==='qr')&&<View style={styles.field}><Text style={styles.label}>{selectedCustom.type==='barcode'?'تعديل محتوى الباركود':selectedCustom.type==='qr'?'تعديل محتوى QR':'تعديل النص المحدد'}</Text><TextInput style={styles.input} value={selectedCustom.text} onChangeText={v=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:v}:item))} textAlign="right"/></View>}
           <Text style={styles.editorFontTitle}>حجم الخط</Text>
           <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Text style={styles.editorFontValue}>{fontSizes[selectedElement].toFixed(1)}×</Text><Pressable style={styles.fontButton} onPress={()=>changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable><Pressable style={styles.fontButton} onPress={resetFontSize}><Text style={styles.resetFontText}>تصفير</Text></Pressable></View>
         </View>
@@ -374,28 +429,37 @@ export default function App() {
       </View>}
       {page === 'library' && <View style={styles.section}>
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>مجلداتي وستيكراتي المحفوظة</Text>
+          <Text style={styles.sectionTitle}>ملصقاتي المحفوظة</Text>
           <Text style={styles.muted}>{saved.length} تصميم</Text>
         </View>
-<View style={styles.field}><Text style={styles.label}>إنشاء مجلد جديد</Text><TextInput style={styles.input} value={folderName} onChangeText={setFolderName} placeholder="مثلاً: السلطات" textAlign="right" /></View>
-        <Pressable style={styles.secondaryButton} onPress={createFolder}><Text style={styles.secondaryText}>إنشاء المجلد</Text></Pressable>
-        {renamingFolderId && <View style={styles.field}><Text style={styles.label}>الاسم الجديد للمجلد</Text><TextInput style={styles.input} value={renamingFolderName} onChangeText={setRenamingFolderName} textAlign="right" /><View style={styles.folderRow}><Pressable style={styles.secondaryButton} onPress={confirmRenameFolder}><Text style={styles.secondaryText}>حفظ الاسم</Text></Pressable><Pressable onPress={()=>setRenamingFolderId(null)}><Text style={styles.deleteText}>إلغاء</Text></Pressable></View></View>}
-        <View style={styles.folderRow}><Pressable onPress={()=>setActiveFolder('all')}><Text style={[styles.folderText,activeFolder==='all'&&styles.folderSelected]}>الكل</Text></Pressable><Pressable onPress={()=>setActiveFolder('none')}><Text style={[styles.folderText,activeFolder==='none'&&styles.folderSelected]}>غير مصنف</Text></Pressable>{folders.map(f=><View key={f.id} style={styles.folderChip}><Pressable onPress={()=>setActiveFolder(f.id)}><Text style={[styles.folderText,activeFolder===f.id&&styles.folderSelected]}>{f.name}</Text></Pressable><Pressable onPress={()=>renameFolder(f)}><Text style={styles.folderAction}>تعديل</Text></Pressable><Pressable onPress={()=>removeFolder(f)}><Text style={styles.deleteText}>×</Text></Pressable></View>)}</View>
-        <Pressable style={styles.secondaryButton} onPress={saveSticker}>
-          <Text style={styles.secondaryText}>{editingId ? 'حفظ التعديلات على الستيكر' : 'حفظ التصميم الحالي'}</Text>
+        <Pressable style={styles.secondaryButton} onPress={() => { setData(initial); setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements([]); setLockedElements({}); setFontFamilies({}); setEditingId(null); setPage('editor'); }}>
+          <Text style={styles.secondaryText}>＋ تصميم ملصق جديد</Text>
         </Pressable>
-        {editingId && <Pressable style={styles.disconnectButton} onPress={() => { setData(initial); setEditingId(null); }}><Text style={styles.disconnectText}>تصميم جديد</Text></Pressable>}
         {saved.length === 0 ? (
-          <Text style={styles.hint}>ما في تصاميم محفوظة حالياً. عبّي البيانات واضغط حفظ التصميم الحالي.</Text>
-        ) : saved.filter(item=>activeFolder==='all'||(activeFolder==='none'?!item.folderId:item.folderId===activeFolder)).map((item) => (
-          <View key={item.id} style={styles.savedItem}>
-            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(item.id); setPage('editor'); }}>
-              <Text style={styles.deviceName}>{item.name}</Text>
-              <Text style={styles.deviceAddress}>اضغط لفتح وتعديل التصميم</Text>
+          <View style={styles.emptyCard}><Text style={styles.emptyTitle}>لا توجد ملصقات محفوظة بعد</Text><Text style={styles.muted}>أنشئ ملصقك الأول واحفظه ليظهر هنا.</Text></View>
+        ) : saved.map((item) => (
+          <View key={item.id} style={styles.labelFileCard}>
+            <Pressable style={styles.labelFileMain} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(item.id); setPage('editor'); }}>
+              <View style={styles.labelThumb}>
+                <Text style={styles.labelThumbName} numberOfLines={1}>{item.data?.name || item.name || 'LABEL'}</Text>
+                <View style={styles.labelThumbRule}/>
+                <Text style={styles.labelThumbLine}>CALORIES  {item.data?.calories || '—'}</Text>
+                <Text style={styles.labelThumbLine}>PROTEIN  {item.data?.protein || '—'}</Text>
+                <Text style={styles.labelThumbLine}>CARB  {item.data?.carbs || '—'}</Text>
+                <Text style={styles.labelThumbLine}>FAT  {item.data?.fat || '—'}</Text>
+              </View>
+              <View style={styles.labelFileInfo}>
+                <Text style={styles.deviceName} numberOfLines={1}>{item.name || item.data?.name || 'ملصق بدون اسم'}</Text>
+                <Text style={styles.deviceAddress}>{item.data?.labelWidth || 50}mm × {item.data?.labelHeight || 40}mm</Text>
+                <Text style={styles.deviceAddress}>{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'تصميم محفوظ'}</Text>
+                <Text style={styles.labelFileOpen}>اضغط لفتح التصميم وتعديله</Text>
+              </View>
             </Pressable>
-            <View style={styles.folderRow}><Text style={styles.muted}>نقل إلى:</Text><Pressable onPress={()=>moveSticker(item,null)}><Text style={styles.folderAction}>بدون مجلد</Text></Pressable>{folders.map(f=><Pressable key={f.id} onPress={()=>moveSticker(item,f.id)}><Text style={styles.folderAction}>{f.name}</Text></Pressable>)}</View>
-            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setEditingId(null); setPage('editor'); }}><Text style={styles.folderAction}>نسخ المنتج</Text></Pressable>
-            <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
+            <View style={styles.labelFileActions}>
+              <Pressable style={styles.labelFileAction} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(item.id); setPage('editor'); }}><Text style={styles.libraryAction}>تعديل / طباعة</Text></Pressable>
+              <Pressable style={styles.labelFileAction} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(null); setPage('editor'); }}><Text style={styles.libraryAction}>نسخ</Text></Pressable>
+              <Pressable style={styles.labelFileAction} onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
+            </View>
           </View>
         ))}
       </View>}
@@ -418,11 +482,11 @@ export default function App() {
         </View>
         {printHistory.length === 0 ? <Text style={styles.hint}>ما في عمليات طباعة محفوظة بعد.</Text> : printHistory.slice(0,10).map(item => (
           <View key={item.id} style={styles.savedItem}>
-            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); setPage('editor'); Alert.alert('تم فتح الملصق', 'اضغط طباعة الملصق لإعادة طباعته من قسم الطباعة.'); }}>
+            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(null); setPage('editor'); Alert.alert('تم فتح الملصق', 'اضغط طباعة الملصق لإعادة طباعته من المحرر.'); }}>
               <Text style={styles.deviceName}>{item.name}</Text>
               <Text style={styles.deviceAddress}>{new Date(item.printedAt).toLocaleString()}</Text>
             </Pressable>
-            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setEditingId(null); }}><Text style={styles.folderAction}>فتح</Text></Pressable>
+            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(null); }}><Text style={styles.libraryAction}>فتح</Text></Pressable>
           </View>
         ))}
       </View>
@@ -527,13 +591,20 @@ const styles = StyleSheet.create({
   secondaryButton: { borderWidth: 1, borderColor: '#1F6B55', borderRadius: 12, padding: 13, alignItems: 'center', marginBottom: 8 },
   secondaryText: { color: '#1F6B55', fontWeight: '800' },
   device: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
-  folderRow: { flexDirection: 'row', flexWrap: 'wrap', marginVertical: 10 },
-  folderChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F2F7F3', paddingHorizontal: 8, borderRadius: 10 },
-  folderSelected: { color: '#16A34A', fontWeight: '900' },
-  folderText: { color: '#1F6B55', fontWeight: '800', padding: 6 },
-  folderAction: { color: '#75857B', fontSize: 11 },
+  libraryAction: { color: '#75857B', fontSize: 11 },
   savedItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
   savedOpen: { flex: 1, paddingVertical: 3 },
+  labelFileCard:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E8EEEA',borderRadius:15,padding:10,marginTop:11},
+  labelFileMain:{flexDirection:'row',alignItems:'center',minHeight:104},
+  labelThumb:{width:91,height:82,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#222222',padding:5,justifyContent:'center'},
+  labelThumbName:{fontSize:9,fontWeight:'900',color:'#111111',textAlign:'center'},
+  labelThumbRule:{height:2,backgroundColor:'#111111',marginVertical:3},
+  labelThumbLine:{fontSize:7,color:'#111111',fontWeight:'700',lineHeight:12},
+  labelFileInfo:{flex:1,marginLeft:12,alignItems:'flex-end'},
+  labelFileOpen:{fontSize:10,color:'#087A43',fontWeight:'800',marginTop:6},
+  labelFileActions:{flexDirection:'row',justifyContent:'flex-end',alignItems:'center',borderTopWidth:1,borderTopColor:'#EEF2EF',marginTop:9,paddingTop:7,gap:18},
+  labelFileAction:{paddingVertical:4,paddingHorizontal:5},
+
   deleteText: { color: '#B94A40', fontWeight: '800', padding: 8 },
   deviceName: { color: '#263D33', fontWeight: '700', textAlign: 'right' },
   deviceAddress: { color: '#89958E', fontSize: 11, marginTop: 3 },
