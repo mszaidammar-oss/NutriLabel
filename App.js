@@ -42,6 +42,8 @@ export default function App() {
   const [customElements, setCustomElements] = useState([]);
   const [lockedElements, setLockedElements] = useState({});
   const [fontFamilies, setFontFamilies] = useState({});
+  const [elementRotations, setElementRotations] = useState({});
+  const rotateSelected = () => setElementRotations(old => ({...old,[selectedElement]:(((old[selectedElement]||0)+90)%360)}));
   const [newText, setNewText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const foodEmojis = ['🍗','🍚','🥗','🥑','🍎','🥦','🥕','🍅','🍳','🥩','🍝','🍞','🧀','🍓','🍌','🍕'];
@@ -141,7 +143,7 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies }, folderId: activeFolder === 'all' ? (saved.find(x=>x.id===editingId)?.folderId || null) : (activeFolder === 'none' ? null : activeFolder), createdAt: new Date().toISOString() };
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations }, folderId: activeFolder === 'all' ? (saved.find(x=>x.id===editingId)?.folderId || null) : (activeFolder === 'none' ? null : activeFolder), createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
@@ -235,14 +237,14 @@ export default function App() {
       'DENSITY ' + Math.min(15, Math.max(0, Number(data.printDensity) || 8)),
       'DIRECTION 1',
       'CLS',
-      'TEXT ' + px('name',20) + ',' + py('name',8) + ',"' + (fontFamilies.name||'3') + '",0,' + fx('name') + ',' + fy('name') + ',"' + name + '"',
+      'TEXT ' + px('name',20) + ',' + py('name',8) + ',"' + (fontFamilies.name||'3') + '",' + (elementRotations.name||0) + ',' + fx('name') + ',' + fy('name') + ',"' + name + '"',
       'BAR ' + x(15) + ',' + y(60) + ',' + Math.max(1,Math.round(350 * layoutScale)) + ',' + Math.max(1,Math.round(2 * layoutScale)),
-      'TEXT ' + px('weight',20) + ',' + py('weight',76) + ',"' + (fontFamilies.weight||'1') + '",0,' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
-      'TEXT ' + px('calories',20) + ',' + py('calories',120) + ',"' + (fontFamilies.calories||'1') + '",0,' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
-      'TEXT ' + px('carbs',20) + ',' + py('carbs',164) + ',"' + (fontFamilies.carbs||'1') + '",0,' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
-      'TEXT ' + px('protein',20) + ',' + py('protein',208) + ',"' + (fontFamilies.protein||'1') + '",0,' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
-      'TEXT ' + px('fat',20) + ',' + py('fat',252) + ',"' + (fontFamilies.fat||'1') + '",0,' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
-      'TEXT ' + px('fiber',20) + ',' + py('fiber',296) + ',"' + (fontFamilies.fiber||'1') + '",0,' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
+      'TEXT ' + px('weight',20) + ',' + py('weight',76) + ',"' + (fontFamilies.weight||'1') + '",' + (elementRotations.weight||0) + ',' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
+      'TEXT ' + px('calories',20) + ',' + py('calories',120) + ',"' + (fontFamilies.calories||'1') + '",' + (elementRotations.calories||0) + ',' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"',
+      'TEXT ' + px('carbs',20) + ',' + py('carbs',164) + ',"' + (fontFamilies.carbs||'1') + '",' + (elementRotations.carbs||0) + ',' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
+      'TEXT ' + px('protein',20) + ',' + py('protein',208) + ',"' + (fontFamilies.protein||'1') + '",' + (elementRotations.protein||0) + ',' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
+      'TEXT ' + px('fat',20) + ',' + py('fat',252) + ',"' + (fontFamilies.fat||'1') + '",' + (elementRotations.fat||0) + ',' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
+      'TEXT ' + px('fiber',20) + ',' + py('fiber',296) + ',"' + (fontFamilies.fiber||'1') + '",' + (elementRotations.fiber||0) + ',' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
       ...customElements.map(item => {
         const pos=elementPositions[item.id]||{x:0,y:0};
         if(item.type==='line') return 'BAR '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+Math.max(1,Math.round((item.orientation==='v'?2:item.length*8)*layoutScale))+','+Math.max(1,Math.round((item.orientation==='v'?item.length*8:2)*layoutScale));
@@ -250,7 +252,7 @@ export default function App() {
         const printable=item.type==='emoji'?(words[item.emoji]||'FOOD'):String(item.text||'').replace(/[\\r\\n"]/g,' ').slice(0,28);
         const face=fontFamilies[item.id]||'1';
         const size=Math.max(1,Math.round(layoutScale*(fontSizes[item.id]||1)*2));
-        return 'TEXT '+x(20+pos.x*8)+','+y(20+pos.y*8)+',"'+face+'",0,'+size+','+size+',"'+printable+'"';
+        return 'TEXT '+x(20+pos.x*8)+','+y(20+pos.y*8)+',"'+face+'",'+(elementRotations[item.id]||0)+','+size+','+size+',"'+printable+'"';
       }),
       'PRINT ' + Math.min(1000, Math.max(1, parseInt(data.copies, 10) || 1)) + ',1',
       ''
@@ -341,10 +343,11 @@ export default function App() {
         <Text style={styles.canvasHint}>المعاينة بمقاس الملصق · اضغط على النص واسحبه لتغيير مكانه</Text>
         <View style={styles.editorActionBar}>
           <Pressable style={styles.editorAction} onPress={()=>setShowEditorFields(v=>!v)}><Text style={styles.editorActionIcon}>▦</Text><Text style={styles.editorActionText}>Module</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={rotateSelected}><Text style={styles.editorActionIcon}>↻</Text><Text style={styles.editorActionText}>تدوير 90°</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={deleteSelected}><Text style={styles.editorActionIcon}>▤</Text><Text style={styles.editorActionText}>حذف</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={duplicateSelected}><Text style={styles.editorActionIcon}>▣</Text><Text style={styles.editorActionText}>نسخ</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={toggleLockSelected}><Text style={styles.editorActionIcon}>{lockedElements[selectedElement]?'🔒':'🔓'}</Text><Text style={styles.editorActionText}>{lockedElements[selectedElement]?'فتح':'قفل'}</Text></Pressable>
-          <Pressable style={styles.editorAction} onPress={()=>{setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}));setFontSizes(old=>({...old,[selectedElement]:1}));}}><Text style={styles.editorActionIcon}>↶</Text><Text style={styles.editorActionText}>Reset</Text></Pressable>
+          <Pressable style={styles.editorAction} onPress={()=>{setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}));setFontSizes(old=>({...old,[selectedElement]:1}));setElementRotations(old=>({...old,[selectedElement]:0}));}}><Text style={styles.editorActionIcon}>↶</Text><Text style={styles.editorActionText}>Reset</Text></Pressable>
           <Pressable style={styles.editorAction} onPress={()=>setData(old=>({...old,copies:String(Math.min(1000,(parseInt(old.copies,10)||1)+1))}))}><Text style={styles.editorActionIcon}>▧</Text><Text style={styles.editorActionText}>Multiple</Text></Pressable>
         </View>
         <View style={styles.editorToolsGrid}>
