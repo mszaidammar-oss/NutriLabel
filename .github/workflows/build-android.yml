@@ -3,7 +3,7 @@ name: Build NutriLabel Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, dlabel-editor-rebuild]
+    branches: [main]
 
 permissions:
   contents: read
