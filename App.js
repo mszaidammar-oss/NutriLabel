@@ -47,7 +47,7 @@ export default function App() {
   const [pendingElementType, setPendingElementType] = useState('text');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const foodEmojis = ['🍗','🍚','🥗','🥑','🍎','🥦','🥕','🍅','🍳','🥩','🍝','🍞','🧀','🍓','🍌','🍕'];
-  const fontOptions = [{label:'عادي',face:'1'},{label:'سميك',face:'2'},{label:'كلاسيكي',face:'3'},{label:'رفيع',face:'4'}];
+  const fontOptions = [{label:'صغير',face:'1'},{label:'متوسط',face:'2'},{label:'كبير',face:'3'},{label:'عريض',face:'4'},{label:'ضخم',face:'5'},{label:'OCR A',face:'6'},{label:'OCR B',face:'7'},{label:'كلاسيكي',face:'8'}];
   const addCustomElement = (type, value, orientation='h') => {
     const id = 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000);
     const item = {id,type,text:value || 'نص جديد',emoji:type==='emoji'?value:'',imageBase64:type==='image'?value:null,orientation,length:24};
@@ -382,7 +382,7 @@ export default function App() {
           <View style={styles.field}><Text style={styles.label}>عدد النسخ</Text><TextInput style={styles.input} value={data.copies} onChangeText={v=>setData(old=>({...old,copies:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad"/></View>
         </View>}
         <View style={styles.editorFontPanel}><Text style={styles.editorFontTitle}>العنصر المحدد: {selectedCustom?(selectedCustom.type==='line'?'خط':selectedCustom.type==='emoji'?'إيموجي':'نص مضاف'):({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]}</Text>
-          <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>setFontFamilies(old=>({...old,[selectedElement]:String(((Number(old[selectedElement]||1))%4)+1)}))}><Text style={styles.fontButtonText}>نوع الخط: {fontOptions[Number(fontFamilies[selectedElement]||1)-1]?.label||'عادي'}</Text></Pressable></View>
+          <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>setFontFamilies(old=>{const index=fontOptions.findIndex(x=>x.face===(old[selectedElement]||'1'));return {...old,[selectedElement]:fontOptions[(index+1)%fontOptions.length].face};})}><Text style={styles.fontButtonText}>نوع الخط: {fontOptions[Number(fontFamilies[selectedElement]||1)-1]?.label||'عادي'}</Text></Pressable></View>
           {selectedCustom?.type==='text'&&<View style={styles.field}><Text style={styles.label}>تعديل النص المحدد</Text><TextInput style={styles.input} value={selectedCustom.text} onChangeText={v=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:v}:item))} textAlign="right"/></View>}
           <Text style={styles.editorFontTitle}>حجم الخط</Text>
           <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Text style={styles.editorFontValue}>{fontSizes[selectedElement].toFixed(1)}×</Text><Pressable style={styles.fontButton} onPress={()=>changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable><Pressable style={styles.fontButton} onPress={resetFontSize}><Text style={styles.resetFontText}>تصفير</Text></Pressable></View>
