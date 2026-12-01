@@ -242,7 +242,7 @@ export default function App() {
       ...customElements.map(item => {
         const pos=elementPositions[item.id]||{x:0,y:0};
         if(item.type==='line') return 'BAR '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+Math.max(1,Math.round((item.orientation==='v'?2:item.length*8)*layoutScale))+','+Math.max(1,Math.round((item.orientation==='v'?item.length*8:2)*layoutScale));
-        if(item.type==='barcode') { const code=String(item.text||'').replace(/[^A-Za-z0-9 ._$\/+%-]/g,'')).slice(0,24); return 'BARCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',"128",'+Math.max(30,Math.round(48*layoutScale))+',1,0,2,4,"'+code+'"'; }
+        if(item.type==='barcode') { const code=String(item.text||'').replace(/[^A-Za-z0-9 ._$\/+%-]/g,'').slice(0,24); return 'BARCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',"128",'+Math.max(30,Math.round(48*layoutScale))+',1,0,2,4,"'+code+'"'; }
         if(item.type==='qr') { const code=String(item.text||'').replace(/[\\r\\n"]/g,' ').slice(0,80); return 'QRCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',L,4,A,0,"'+code+'"'; }
         const words={'🍗':'CHICKEN','🍚':'RICE','🥗':'SALAD','🥑':'AVOCADO','🍎':'APPLE','🥦':'BROCCOLI','🥕':'CARROT','🍅':'TOMATO','🍳':'EGG','🥩':'MEAT','🍝':'PASTA','🍞':'BREAD','🧀':'CHEESE','🍓':'STRAWBERRY','🍌':'BANANA','🍕':'PIZZA'};
         const printable=item.type==='emoji'?(words[item.emoji]||'FOOD'):String(item.text||'').replace(/[\\r\\n"]/g,' ').slice(0,28);
