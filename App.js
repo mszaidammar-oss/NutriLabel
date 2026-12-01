@@ -28,6 +28,10 @@ export default function App() {
   const [printHistory, setPrintHistory] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [page, setPage] = useState('home');
+  const [fileSection, setFileSection] = useState('Cloud file');
+  const [fileCategory, setFileCategory] = useState('Label');
+  const [fileSearch, setFileSearch] = useState('');
+  const [showCreateMenu, setShowCreateMenu] = useState(false);
   const [selectedFontKey, setSelectedFontKey] = useState('name');
   const [selectedElement, setSelectedElement] = useState('name');
   const [elementPositions, setElementPositions] = useState(initialPositions);
@@ -347,32 +351,37 @@ export default function App() {
         </View>
         <View style={styles.editorBottomBar}><Pressable style={styles.bottomTool} onPress={saveSticker}><Text style={styles.bottomToolIcon}>▣</Text><Text style={styles.bottomToolText}>Save</Text></Pressable><Pressable style={styles.printCircle} onPress={print} disabled={busy}><Text style={styles.printCircleText}>{busy?'…':'▣'}</Text></Pressable><Pressable style={styles.bottomTool} onPress={()=>setPage('printer')}><Text style={styles.bottomToolIcon}>⚙</Text><Text style={styles.bottomToolText}>Set up</Text></Pressable></View>
       </View>}
-      {page === 'library' && <View style={styles.section}>
-        <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>ستيكراتي المحفوظة</Text>
-          <Text style={styles.muted}>{saved.length} ستيكر</Text>
+      {page === 'library' && <View style={styles.filesPage}>
+        <View style={styles.filesTabs}>
+          {['Cloud file','Templates','Share'].map(tab=><Pressable key={tab} onPress={()=>setFileSection(tab)} style={styles.filesTab}><Text style={[styles.filesTabText,fileSection===tab&&styles.filesTabActive]}>{tab}</Text>{fileSection===tab&&<View style={styles.filesTabUnderline}/>}</Pressable>)}
         </View>
-        <Text style={styles.hint}>اضغط على أي ستيكر لفتحه مباشرة في محرر التصميم.</Text>
-        <Pressable style={styles.secondaryButton} onPress={() => { setData(initial); setEditingId(null); setCustomElements([]); setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setLockedElements({}); setFontFamilies({}); setPage('editor'); }}>
-          <Text style={styles.secondaryText}>＋ إنشاء ستيكر جديد</Text>
-        </Pressable>
-        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>لا توجد ستيكرات محفوظة</Text><Text style={styles.muted}>أنشئ ملصقاً ثم اضغط حفظ ليظهر هنا.</Text></View> : saved.map(item => (
-          <View key={item.id} style={styles.stickerLibraryCard}>
-            <Pressable style={styles.stickerLibraryPreview} onPress={() => openSticker(item)}>
-              <Text style={styles.stickerLibraryName} numberOfLines={1}>{item.name || 'بدون اسم'}</Text>
-              <View style={styles.stickerLibraryRule}/>
-              <Text style={styles.stickerLibraryLine}>WEIGHT: {item.data?.weight || '0'} g</Text>
-              <Text style={styles.stickerLibraryLine}>CALORIES: {item.data?.calories || '0'} kcal</Text>
-              <Text style={styles.stickerLibraryLine}>PROTEIN: {item.data?.protein || '0'} g</Text>
-              <Text style={styles.stickerLibraryLine}>CARB: {item.data?.carbs || '0'} g</Text>
-            </Pressable>
-            <View style={styles.stickerLibraryActions}>
-              <Pressable style={styles.libraryOpenButton} onPress={() => openSticker(item)}><Text style={styles.libraryOpenText}>فتح وتعديل</Text></Pressable>
-              <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
-              <Text style={styles.deviceAddress}>{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}</Text>
-            </View>
+        <View style={styles.filesSearch}><Text style={styles.filesSearchIcon}>⌕</Text><TextInput value={fileSearch} onChangeText={setFileSearch} placeholder="Search file name" placeholderTextColor="#999" style={styles.filesSearchInput}/><Text style={styles.filesSearchFilter}>☷</Text></View>
+        <View style={styles.filesCategories}>
+          {['Label','Data','Image','Shading'].map(tab=><Pressable key={tab} onPress={()=>setFileCategory(tab)}><Text style={[styles.filesCategory,fileCategory===tab&&styles.filesCategoryActive]}>{tab}</Text></Pressable>)}
+          <Pressable onPress={()=>Alert.alert('More','إعدادات الملفات')}><Text style={styles.filesMore}>⋮</Text></Pressable>
+        </View>
+        {fileSection==='Cloud file' && fileCategory==='Label' ? (saved.filter(item=>(item.name||'').toLowerCase().includes(fileSearch.toLowerCase())).map(item=><View key={item.id} style={styles.cloudFileRow}>
+          <Pressable style={styles.cloudThumb} onPress={()=>openSticker(item)}>
+            <Text numberOfLines={1} style={styles.cloudThumbName}>{item.name||'Label'}</Text>
+            <View style={styles.cloudThumbTable}><Text style={styles.cloudThumbText}>calories  {item.data?.calories||'0'}</Text><Text style={styles.cloudThumbText}>protein   {item.data?.protein||'0'}</Text><Text style={styles.cloudThumbText}>carbs     {item.data?.carbs||'0'}</Text><Text style={styles.cloudThumbText}>fat       {item.data?.fat||'0'}</Text><Text style={styles.cloudThumbText}>fibers    {item.data?.fiber||'0'}</Text></View>
+          </Pressable>
+          <Pressable style={styles.cloudFileInfo} onPress={()=>openSticker(item)}>
+            <Text numberOfLines={1} style={styles.cloudFileName}>{item.name||'Untitled'}</Text>
+            <Text style={styles.cloudFileMeta}>{item.data?.labelWidth||50}mmX{item.data?.labelHeight||40}mm   {item.createdAt?new Date(item.createdAt).toISOString().slice(0,10):''}</Text>
+          </Pressable>
+          <Pressable style={styles.cloudFileMore} onPress={()=>Alert.alert(item.name||'Label','إدارة الستيكر',[{text:'فتح',onPress:()=>openSticker(item)},{text:'حذف',style:'destructive',onPress:()=>deleteSticker(item.id)},{text:'إلغاء',style:'cancel'}])}><Text style={styles.cloudFileMoreText}>⋮</Text></Pressable>
+        </View>)) : <View style={styles.filesEmpty}><Text style={styles.filesEmptyText}>{fileSection==='Templates'?'Templates':fileSection==='Share'?'Shared files':fileCategory+' files'}</Text></View>}
+        <Pressable style={styles.filesFab} onPress={()=>setShowCreateMenu(true)}><Text style={styles.filesFabText}>＋</Text></Pressable>
+        {showCreateMenu&&<View style={styles.createMenuOverlay}>
+          <Pressable style={styles.createMenuBackdrop} onPress={()=>setShowCreateMenu(false)}/>
+          <View style={styles.createMenuSheet}>
+            <Pressable style={[styles.createMenuCard,{backgroundColor:'#F5F0FF'}]} onPress={()=>{setShowCreateMenu(false);Alert.alert('Templates','قوالب الملصقات');}}><Text style={styles.createMenuIcon}>▤</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>Label template</Text><Text style={styles.createMenuSub}>Find the right template to quickly create labels</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
+            <Pressable style={[styles.createMenuCard,{backgroundColor:'#EFF9FC'}]} onPress={()=>{setShowCreateMenu(false);Alert.alert('Scan code','ميزة مسح الباركود تحتاج تفعيل الكاميرا.');}}><Text style={styles.createMenuIcon}>▣</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>Scan code new</Text><Text style={styles.createMenuSub}>Scan label packaging barcodes to quickly create labels of the same size</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
+            <Pressable style={[styles.createMenuCard,{backgroundColor:'#FCF8ED'}]} onPress={()=>{setShowCreateMenu(false);Alert.alert('AI','استيراد تصميم من صورة');}}><Text style={styles.createMenuIcon}>▧</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>AI NEW  VIP</Text><Text style={styles.createMenuSub}>Recognize label images and quickly create labels</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
+            <Pressable style={[styles.createMenuCard,styles.createMenuPrimary]} onPress={()=>{setShowCreateMenu(false);setData(initial);setEditingId(null);setCustomElements([]);setElementPositions(initialPositions);setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});setLockedElements({});setFontFamilies({});setPage('editor');}}><Text style={styles.createMenuIcon}>＋</Text><View style={styles.createMenuCopy}><Text style={[styles.createMenuTitle,{color:'#FFFFFF'}]}>Create a blank label</Text><Text style={[styles.createMenuSub,{color:'#E7F5FF'}]}>Customize label size and create blank labels</Text></View><Text style={{color:'#FFFFFF',fontSize:26}}>›</Text></Pressable>
+            <Pressable style={styles.createMenuClose} onPress={()=>setShowCreateMenu(false)}><Text style={styles.createMenuCloseText}>×</Text></Pressable>
           </View>
-        ))}
+        </View>}
       </View>}
       {page === 'printer' && <>
       <View style={styles.section}>
@@ -432,10 +441,8 @@ export default function App() {
       <Text style={styles.footer}>CALORIES GRAM • إصدار أندرويد</Text>
       </>}
       {page !== 'editor' && <View style={styles.bottomNav}>
-        {[
-          ['home','⌂','الرئيسية'],['editor','✎','التصميم'],['library','▤','مكتبتي'],['printer','▣','الطباعة'],['tools','⌘','الأدوات'],
-        ].map(([key, icon, label]) => <Pressable key={key} style={styles.navItem} onPress={() => setPage(key)}>
-          <Text style={[styles.navIcon, page === key && styles.navActive]}>{icon}</Text><Text style={[styles.navLabel, page === key && styles.navActive]}>{label}</Text>
+        {[['home','⌂','Home'],['library','▤','Files'],['printer','♙','My']].map(([key,icon,label])=><Pressable key={key} style={styles.navItem} onPress={()=>setPage(key)}>
+          <Text style={[styles.navIcon,page===key&&styles.navActive]}>{icon}</Text><Text style={[styles.navLabel,page===key&&styles.navActive]}>{label}</Text>
         </Pressable>)}
       </View>}
     </ScrollView>
@@ -443,6 +450,34 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  filesPage:{backgroundColor:'#FFFFFF',marginHorizontal:-18,marginTop:-18,minHeight:780,paddingHorizontal:22,paddingBottom:90},
+  filesTabs:{height:62,flexDirection:'row',alignItems:'center',gap:28},
+  filesTab:{height:62,justifyContent:'center',position:'relative'},
+  filesTabText:{fontSize:18,color:'#999999'},filesTabActive:{color:'#0789E8',fontWeight:'700'},
+  filesTabUnderline:{position:'absolute',bottom:3,left:'25%',width:'50%',height:5,borderRadius:4,backgroundColor:'#079DEB'},
+  filesSearch:{height:54,backgroundColor:'#F4F6F9',borderRadius:30,flexDirection:'row',alignItems:'center',paddingHorizontal:16,marginTop:10,marginBottom:18},
+  filesSearchIcon:{fontSize:25,color:'#AEB5BC',marginRight:12},filesSearchInput:{flex:1,fontSize:16,color:'#333'},filesSearchFilter:{fontSize:23,color:'#AAB1B8'},
+  filesCategories:{height:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F2'},
+  filesCategory:{fontSize:16,color:'#999'},filesCategoryActive:{color:'#159FE5'},filesMore:{fontSize:23,color:'#999',paddingHorizontal:4},
+  cloudFileRow:{height:144,flexDirection:'row',alignItems:'center',borderBottomWidth:0,borderBottomColor:'#F7F7F7'},
+  cloudThumb:{width:92,height:104,backgroundColor:'#F0F1F3',borderRadius:8,padding:6,justifyContent:'center',marginRight:16},
+  cloudThumbName:{fontSize:7,color:'#111',fontWeight:'700',marginBottom:3},cloudThumbTable:{borderWidth:1,borderColor:'#222',backgroundColor:'#FFF',padding:2},
+  cloudThumbText:{fontSize:6,color:'#111',lineHeight:9,fontWeight:'700'},
+  cloudFileInfo:{flex:1,justifyContent:'center'},cloudFileName:{fontSize:17,color:'#333',marginBottom:14},cloudFileMeta:{fontSize:13,color:'#999'},
+  cloudFileMore:{width:24,alignItems:'flex-end',justifyContent:'center'},cloudFileMoreText:{fontSize:24,color:'#AAA'},
+  filesEmpty:{padding:45,alignItems:'center'},filesEmptyText:{fontSize:15,color:'#999'},
+  filesFab:{position:'absolute',right:26,bottom:105,width:70,height:70,borderRadius:35,backgroundColor:'#0AA6E9',alignItems:'center',justifyContent:'center',elevation:7},
+  filesFabText:{fontSize:45,color:'#FFF',lineHeight:52,fontWeight:'300'},
+  createMenuOverlay:{position:'absolute',top:0,left:0,right:0,bottom:0,justifyContent:'flex-end',zIndex:20},
+  createMenuBackdrop:{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(0,0,0,0.58)'},
+  createMenuSheet:{backgroundColor:'#FFF',borderTopLeftRadius:20,borderTopRightRadius:20,padding:18,paddingBottom:24},
+  createMenuCard:{minHeight:92,borderRadius:13,marginBottom:16,padding:14,flexDirection:'row',alignItems:'center'},
+  createMenuPrimary:{backgroundColor:'#079BEA',minHeight:104},createMenuIcon:{fontSize:28,color:'#6B7B8B',width:58,textAlign:'center'},
+  createMenuCopy:{flex:1,paddingHorizontal:8},createMenuTitle:{fontSize:18,color:'#333',fontWeight:'600',marginBottom:6},
+  createMenuSub:{fontSize:13,color:'#999',lineHeight:18},createMenuArrow:{fontSize:28,color:'#777'},
+  createMenuClose:{alignSelf:'center',width:72,height:72,borderRadius:36,backgroundColor:'#F7F7F7',alignItems:'center',justifyContent:'center',marginTop:8},
+  createMenuCloseText:{fontSize:38,color:'#333',lineHeight:42},
+
   editorWorkspace:{backgroundColor:'#F0F1F3',marginHorizontal:-18,marginTop:-18,padding:0,paddingBottom:18,minHeight:760},
   editorTopbar:{height:66,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:10,borderBottomWidth:1,borderBottomColor:'#E7E7E7'},
   topIcon:{width:38,height:42,alignItems:'center',justifyContent:'center'},topIconText:{fontSize:27,color:'#333333'},
