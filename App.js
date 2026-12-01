@@ -27,11 +27,6 @@ export default function App() {
   const [saved, setSaved] = useState([]);
   const [printHistory, setPrintHistory] = useState([]);
   const [editingId, setEditingId] = useState(null);
-  const [folders, setFolders] = useState([]);
-  const [folderName, setFolderName] = useState('');
-  const [activeFolder, setActiveFolder] = useState('all');
-  const [renamingFolderId, setRenamingFolderId] = useState(null);
-  const [renamingFolderName, setRenamingFolderName] = useState('');
   const [page, setPage] = useState('home');
   const [selectedFontKey, setSelectedFontKey] = useState('name');
   const [selectedElement, setSelectedElement] = useState('name');
@@ -105,35 +100,6 @@ export default function App() {
     AsyncStorage.getItem('caloriesgram_print_history').then(raw => { if (raw) setPrintHistory(JSON.parse(raw)); }).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    AsyncStorage.getItem('caloriesgram_folders').then(raw => { if (raw) setFolders(JSON.parse(raw)); }).catch(() => {});
-  }, []);
-  const persistFolders = async (items) => { setFolders(items); await AsyncStorage.setItem('caloriesgram_folders', JSON.stringify(items)); };
-  const createFolder = async () => {
-    const name = folderName.trim();
-    if (!name) return Alert.alert('اسم المجلد مطلوب');
-    if (folders.some(f => f.name.toLowerCase() === name.toLowerCase())) return Alert.alert('المجلد موجود');
-    await persistFolders([...folders, { id: String(Date.now()), name }]); setFolderName('');
-  };
-  const renameFolder = (folder) => {
-    setRenamingFolderId(folder.id);
-    setRenamingFolderName(folder.name);
-  };
-  const confirmRenameFolder = async () => {
-    const name = renamingFolderName.trim();
-    if (!name) return Alert.alert('اسم المجلد مطلوب');
-    if (folders.some(f => f.id !== renamingFolderId && f.name.toLowerCase() === name.toLowerCase())) return Alert.alert('المجلد موجود');
-    await persistFolders(folders.map(f => f.id === renamingFolderId ? { ...f, name } : f));
-    setRenamingFolderId(null);
-    setRenamingFolderName('');
-  };
-  const moveSticker = async (item, folderId) => {
-    await persistSaved(saved.map(x => x.id === item.id ? { ...x, folderId: folderId || null } : x));
-  };
-  const removeFolder = (folder) => Alert.alert('حذف المجلد؟', 'سيتم نقل الستيكرات إلى غير مصنف ولن تُحذف.', [
-    {text:'إلغاء',style:'cancel'},
-    {text:'حذف',style:'destructive',onPress:async()=>{await persistSaved(saved.map(x=>x.folderId===folder.id?{...x,folderId:null}:x)); await persistFolders(folders.filter(f=>f.id!==folder.id)); if(activeFolder===folder.id)setActiveFolder('all');}}
-  ]);
   const persistSaved = async (items) => {
     setSaved(items);
     await AsyncStorage.setItem('nutrilabel_saved_stickers', JSON.stringify(items));
@@ -141,7 +107,7 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies }, folderId: activeFolder === 'all' ? (saved.find(x=>x.id===editingId)?.folderId || null) : (activeFolder === 'none' ? null : activeFolder), createdAt: new Date().toISOString() };
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies }, createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
@@ -155,6 +121,22 @@ export default function App() {
     { text: 'إلغاء', style: 'cancel' },
     { text: 'حذف', style: 'destructive', onPress: async () => { try { await persistSaved(saved.filter((x) => x.id !== id)); } catch (e) { Alert.alert('تعذر الحذف', String(e?.message || e)); } } }
   ]);
+
+  const openSticker = (item) => {
+    const d = item.data || {};
+    setData({ ...initial, ...d });
+    setElementPositions(d.elementPositions || initialPositions);
+    setFontSizes(d.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});
+    setCustomElements(d.customElements || []);
+    setLockedElements(d.lockedElements || {});
+    setFontFamilies(d.fontFamilies || {});
+    setSelectedElement('name');
+    setSelectedFontKey('name');
+    setEditingId(item.id);
+    setShowEditorFields(false);
+    setShowEmojiPicker(false);
+    setPage('editor');
+  };
 
   const ready = useMemo(() => data.name.trim().length > 0, [data.name]);
 
@@ -290,12 +272,6 @@ export default function App() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      {page !== 'editor' && <View style={styles.header}>
-        <Text style={styles.brand}>CALORIES GRAM</Text>
-        <Text style={styles.subtitle}>ملصقاتك الغذائية… جاهزة للطباعة</Text>
-        <View style={styles.headerTag}><Text style={styles.headerTagText}>{page === 'home' ? 'إدارة الملصقات الغذائية' : page === 'editor' ? 'أنشئ ملصقك بطريقتك' : page === 'library' ? 'كل تصاميمك بمكان واحد' : 'إعداد وربط الطابعة'}</Text></View>
-      </View>}
-
       {page === 'home' && <View>
         <View style={styles.welcomeCard}>
           <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
@@ -304,18 +280,17 @@ export default function App() {
         </View>
         <View style={styles.statsRow}>
           <View style={styles.statCard}><Text style={styles.statNumber}>{saved.length}</Text><Text style={styles.statLabel}>تصميم محفوظ</Text></View>
-          <View style={styles.statCard}><Text style={styles.statNumber}>{folders.length}</Text><Text style={styles.statLabel}>مجلد</Text></View>
           <View style={styles.statCard}><Text style={styles.statNumber}>{printHistory.length}</Text><Text style={styles.statLabel}>عملية طباعة</Text></View>
         </View>
         <Text style={styles.homeSectionTitle}>الوصول السريع</Text>
         <View style={styles.quickGrid}>
           <Pressable style={styles.quickCard} onPress={() => setPage('editor')}><Text style={styles.quickIcon}>✎</Text><Text style={styles.quickTitle}>محرر الملصقات</Text><Text style={styles.quickSub}>تصميم ومعاينة</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('library')}><Text style={styles.quickIcon}>▤</Text><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>المجلدات والتصاميم</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('library')}><Text style={styles.quickIcon}>▤</Text><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>كل الستيكرات المحفوظة</Text></Pressable>
           <Pressable style={styles.quickCard} onPress={() => setPage('printer')}><Text style={styles.quickIcon}>▣</Text><Text style={styles.quickTitle}>الطباعة</Text><Text style={styles.quickSub}>{connected ? 'الطابعة متصلة' : 'إعدادات Bluetooth'}</Text></Pressable>
           <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><Text style={styles.quickIcon}>⌘</Text><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
         </View>
         <Text style={styles.homeSectionTitle}>آخر التصاميم</Text>
-        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setEditingId(item.id); setPage('editor'); }}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
+        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => openSticker(item)}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
       </View>}
       {page === 'tools' && <View style={styles.section}>
         <Text style={styles.sectionTitle}>مركز الأدوات</Text>
@@ -374,28 +349,28 @@ export default function App() {
       </View>}
       {page === 'library' && <View style={styles.section}>
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>مجلداتي وستيكراتي المحفوظة</Text>
-          <Text style={styles.muted}>{saved.length} تصميم</Text>
+          <Text style={styles.sectionTitle}>ستيكراتي المحفوظة</Text>
+          <Text style={styles.muted}>{saved.length} ستيكر</Text>
         </View>
-<View style={styles.field}><Text style={styles.label}>إنشاء مجلد جديد</Text><TextInput style={styles.input} value={folderName} onChangeText={setFolderName} placeholder="مثلاً: السلطات" textAlign="right" /></View>
-        <Pressable style={styles.secondaryButton} onPress={createFolder}><Text style={styles.secondaryText}>إنشاء المجلد</Text></Pressable>
-        {renamingFolderId && <View style={styles.field}><Text style={styles.label}>الاسم الجديد للمجلد</Text><TextInput style={styles.input} value={renamingFolderName} onChangeText={setRenamingFolderName} textAlign="right" /><View style={styles.folderRow}><Pressable style={styles.secondaryButton} onPress={confirmRenameFolder}><Text style={styles.secondaryText}>حفظ الاسم</Text></Pressable><Pressable onPress={()=>setRenamingFolderId(null)}><Text style={styles.deleteText}>إلغاء</Text></Pressable></View></View>}
-        <View style={styles.folderRow}><Pressable onPress={()=>setActiveFolder('all')}><Text style={[styles.folderText,activeFolder==='all'&&styles.folderSelected]}>الكل</Text></Pressable><Pressable onPress={()=>setActiveFolder('none')}><Text style={[styles.folderText,activeFolder==='none'&&styles.folderSelected]}>غير مصنف</Text></Pressable>{folders.map(f=><View key={f.id} style={styles.folderChip}><Pressable onPress={()=>setActiveFolder(f.id)}><Text style={[styles.folderText,activeFolder===f.id&&styles.folderSelected]}>{f.name}</Text></Pressable><Pressable onPress={()=>renameFolder(f)}><Text style={styles.folderAction}>تعديل</Text></Pressable><Pressable onPress={()=>removeFolder(f)}><Text style={styles.deleteText}>×</Text></Pressable></View>)}</View>
-        <Pressable style={styles.secondaryButton} onPress={saveSticker}>
-          <Text style={styles.secondaryText}>{editingId ? 'حفظ التعديلات على الستيكر' : 'حفظ التصميم الحالي'}</Text>
+        <Text style={styles.hint}>اضغط على أي ستيكر لفتحه مباشرة في محرر التصميم.</Text>
+        <Pressable style={styles.secondaryButton} onPress={() => { setData(initial); setEditingId(null); setCustomElements([]); setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setLockedElements({}); setFontFamilies({}); setPage('editor'); }}>
+          <Text style={styles.secondaryText}>＋ إنشاء ستيكر جديد</Text>
         </Pressable>
-        {editingId && <Pressable style={styles.disconnectButton} onPress={() => { setData(initial); setEditingId(null); }}><Text style={styles.disconnectText}>تصميم جديد</Text></Pressable>}
-        {saved.length === 0 ? (
-          <Text style={styles.hint}>ما في تصاميم محفوظة حالياً. عبّي البيانات واضغط حفظ التصميم الحالي.</Text>
-        ) : saved.filter(item=>activeFolder==='all'||(activeFolder==='none'?!item.folderId:item.folderId===activeFolder)).map((item) => (
-          <View key={item.id} style={styles.savedItem}>
-            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(item.id); setPage('editor'); }}>
-              <Text style={styles.deviceName}>{item.name}</Text>
-              <Text style={styles.deviceAddress}>اضغط لفتح وتعديل التصميم</Text>
+        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>لا توجد ستيكرات محفوظة</Text><Text style={styles.muted}>أنشئ ملصقاً ثم اضغط حفظ ليظهر هنا.</Text></View> : saved.map(item => (
+          <View key={item.id} style={styles.stickerLibraryCard}>
+            <Pressable style={styles.stickerLibraryPreview} onPress={() => openSticker(item)}>
+              <Text style={styles.stickerLibraryName} numberOfLines={1}>{item.name || 'بدون اسم'}</Text>
+              <View style={styles.stickerLibraryRule}/>
+              <Text style={styles.stickerLibraryLine}>WEIGHT: {item.data?.weight || '0'} g</Text>
+              <Text style={styles.stickerLibraryLine}>CALORIES: {item.data?.calories || '0'} kcal</Text>
+              <Text style={styles.stickerLibraryLine}>PROTEIN: {item.data?.protein || '0'} g</Text>
+              <Text style={styles.stickerLibraryLine}>CARB: {item.data?.carbs || '0'} g</Text>
             </Pressable>
-            <View style={styles.folderRow}><Text style={styles.muted}>نقل إلى:</Text><Pressable onPress={()=>moveSticker(item,null)}><Text style={styles.folderAction}>بدون مجلد</Text></Pressable>{folders.map(f=><Pressable key={f.id} onPress={()=>moveSticker(item,f.id)}><Text style={styles.folderAction}>{f.name}</Text></Pressable>)}</View>
-            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setEditingId(null); setPage('editor'); }}><Text style={styles.folderAction}>نسخ المنتج</Text></Pressable>
-            <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
+            <View style={styles.stickerLibraryActions}>
+              <Pressable style={styles.libraryOpenButton} onPress={() => openSticker(item)}><Text style={styles.libraryOpenText}>فتح وتعديل</Text></Pressable>
+              <Pressable onPress={() => deleteSticker(item.id)}><Text style={styles.deleteText}>حذف</Text></Pressable>
+              <Text style={styles.deviceAddress}>{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}</Text>
+            </View>
           </View>
         ))}
       </View>}
@@ -533,6 +508,15 @@ const styles = StyleSheet.create({
   folderText: { color: '#1F6B55', fontWeight: '800', padding: 6 },
   folderAction: { color: '#75857B', fontSize: 11 },
   savedItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2EF', paddingVertical: 12 },
+  stickerLibraryCard:{borderWidth:1,borderColor:'#E1E8E3',borderRadius:14,padding:10,marginTop:12,backgroundColor:'#F8FAF8'},
+  stickerLibraryPreview:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#222222',padding:12,borderRadius:5},
+  stickerLibraryName:{fontSize:17,fontWeight:'900',color:'#111111',textAlign:'center',marginBottom:6},
+  stickerLibraryRule:{height:2,backgroundColor:'#222222',marginBottom:6},
+  stickerLibraryLine:{fontSize:11,fontWeight:'700',color:'#111111',paddingVertical:2},
+  stickerLibraryActions:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:9},
+  libraryOpenButton:{backgroundColor:'#087A43',borderRadius:9,paddingHorizontal:15,paddingVertical:9},
+  libraryOpenText:{color:'#FFFFFF',fontWeight:'800',fontSize:12},
+
   savedOpen: { flex: 1, paddingVertical: 3 },
   deleteText: { color: '#B94A40', fontWeight: '800', padding: 8 },
   deviceName: { color: '#263D33', fontWeight: '700', textAlign: 'right' },
