@@ -237,12 +237,12 @@ export default function App() {
       'CLS',
       'TEXT ' + px('name',20) + ',' + py('name',8) + ',"' + (fontFamilies.name||'3') + '",' + (elementRotations.name||0) + ',' + fx('name') + ',' + fy('name') + ',"' + name + '"',
       'BAR ' + x(15) + ',' + y(60) + ',' + Math.max(1,Math.round(350 * layoutScale)) + ',' + Math.max(1,Math.round(2 * layoutScale)),
-      data.weight ? 'TEXT ' + px('weight',20) + ',' + py('weight',76) + ',"' + (fontFamilies.weight||'1') + '",' + (elementRotations.weight||0) + ',' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"', : ''
-      data.calories ? 'TEXT ' + px('calories',20) + ',' + py('calories',120) + ',"' + (fontFamilies.calories||'1') + '",' + (elementRotations.calories||0) + ',' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"', : ''
-      data.carbs ? 'TEXT ' + px('carbs',20) + ',' + py('carbs',164) + ',"' + (fontFamilies.carbs||'1') + '",' + (elementRotations.carbs||0) + ',' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"', : ''
-      data.protein ? 'TEXT ' + px('protein',20) + ',' + py('protein',208) + ',"' + (fontFamilies.protein||'1') + '",' + (elementRotations.protein||0) + ',' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"', : ''
-      data.fat ? 'TEXT ' + px('fat',20) + ',' + py('fat',252) + ',"' + (fontFamilies.fat||'1') + '",' + (elementRotations.fat||0) + ',' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"', : ''
-      data.fiber ? 'TEXT ' + px('fiber',20) + ',' + py('fiber',296) + ',"' + (fontFamilies.fiber||'1') + '",' + (elementRotations.fiber||0) + ',' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"', : ''
+      data.weight ? 'TEXT ' + px('weight',20) + ',' + py('weight',76) + ',"' + (fontFamilies.weight||'1') + '",' + (elementRotations.weight||0) + ',' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"' : '',
+      data.calories ? 'TEXT ' + px('calories',20) + ',' + py('calories',120) + ',"' + (fontFamilies.calories||'1') + '",' + (elementRotations.calories||0) + ',' + fx('calories') + ',' + fy('calories') + ',"CALORIES: ' + clean(data.calories) + ' kcal"' : '',
+      data.carbs ? 'TEXT ' + px('carbs',20) + ',' + py('carbs',164) + ',"' + (fontFamilies.carbs||'1') + '",' + (elementRotations.carbs||0) + ',' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"' : '',
+      data.protein ? 'TEXT ' + px('protein',20) + ',' + py('protein',208) + ',"' + (fontFamilies.protein||'1') + '",' + (elementRotations.protein||0) + ',' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"' : '',
+      data.fat ? 'TEXT ' + px('fat',20) + ',' + py('fat',252) + ',"' + (fontFamilies.fat||'1') + '",' + (elementRotations.fat||0) + ',' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"' : '',
+      data.fiber ? 'TEXT ' + px('fiber',20) + ',' + py('fiber',296) + ',"' + (fontFamilies.fiber||'1') + '",' + (elementRotations.fiber||0) + ',' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"' : '',
       ...customElements.map(item => {
         const pos=elementPositions[item.id]||{x:0,y:0};
         if(item.type==='line') { const lineScale=fontSizes[item.id]||1; return 'BAR '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+Math.max(1,Math.round((item.orientation==='v'?2:item.length*8*lineScale)*layoutScale))+','+Math.max(1,Math.round((item.orientation==='v'?item.length*8*lineScale:2)*layoutScale)); }
