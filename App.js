@@ -42,12 +42,22 @@ export default function App() {
   const [lockedElements, setLockedElements] = useState({});
   const [fontFamilies, setFontFamilies] = useState({});
   const [newText, setNewText] = useState('');
+  const [toolMode, setToolMode] = useState('');
+  const [toolValue, setToolValue] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const foodEmojis = ['🍗','🍚','🥗','🥑','🍎','🥦','🥕','🍅','🍳','🥩','🍝','🍞','🧀','🍓','🍌','🍕'];
   const fontOptions = [{label:'عادي',face:'1'},{label:'سميك',face:'2'},{label:'كلاسيكي',face:'3'},{label:'رفيع',face:'4'}];
   const addCustomElement = (type, value, orientation='h') => {
     const id = 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000);
     const item = {id,type,text:value || 'نص جديد',emoji:type==='emoji'?value:'',orientation,length:24};
+    setCustomElements(old=>[...old,item]);
+    setElementPositions(old=>({...old,[id]:{x:0,y:0}}));
+    setFontSizes(old=>({...old,[id]:1}));
+    setSelectedElement(id); setSelectedFontKey(id);
+  };
+  const addCodeElement = (type, value) => {
+    const id = 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000);
+    const item = {id,type,text:String(value || '').trim(),orientation:'h',length:24};
     setCustomElements(old=>[...old,item]);
     setElementPositions(old=>({...old,[id]:{x:0,y:0}}));
     setFontSizes(old=>({...old,[id]:1}));
@@ -232,6 +242,8 @@ export default function App() {
       ...customElements.map(item => {
         const pos=elementPositions[item.id]||{x:0,y:0};
         if(item.type==='line') return 'BAR '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+Math.max(1,Math.round((item.orientation==='v'?2:item.length*8)*layoutScale))+','+Math.max(1,Math.round((item.orientation==='v'?item.length*8:2)*layoutScale));
+        if(item.type==='barcode') { const code=String(item.text||'').replace(/[^A-Za-z0-9 .\\-$/+%]/g,'').slice(0,24); return 'BARCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',"128",'+Math.max(30,Math.round(48*layoutScale))+',1,0,2,4,"'+code+'"'; }
+        if(item.type==='qr') { const code=String(item.text||'').replace(/[\\r\\n"]/g,' ').slice(0,80); return 'QRCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',L,4,A,0,"'+code+'"'; }
         const words={'🍗':'CHICKEN','🍚':'RICE','🥗':'SALAD','🥑':'AVOCADO','🍎':'APPLE','🥦':'BROCCOLI','🥕':'CARROT','🍅':'TOMATO','🍳':'EGG','🥩':'MEAT','🍝':'PASTA','🍞':'BREAD','🧀':'CHEESE','🍓':'STRAWBERRY','🍌':'BANANA','🍕':'PIZZA'};
         const printable=item.type==='emoji'?(words[item.emoji]||'FOOD'):String(item.text||'').replace(/[\\r\\n"]/g,' ').slice(0,28);
         const face=fontFamilies[item.id]||'1';
@@ -320,7 +332,7 @@ export default function App() {
               ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
             ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
             {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPress={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6}]}]}>
-              {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111111'}}/>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:(fontFamilies[item.id]||'1')==='2'?'900':'700',color:'#111111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
+              {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111111'}}/>:item.type==='barcode'?<View style={{alignItems:'center',backgroundColor:'#FFF',padding:3}}><Text style={{fontSize:24,color:'#111',letterSpacing:2}}>▥▥▥▥▥</Text><Text style={{fontSize:8,color:'#111'}}>{item.text}</Text></View>:item.type==='qr'?<View style={{width:42,height:42,borderWidth:3,borderColor:'#111',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:25,color:'#111'}}>▦</Text></View>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:(fontFamilies[item.id]||'1')==='2'?'900':'700',color:'#111111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
             </Pressable>)}
           </View>
         </View>
@@ -334,8 +346,11 @@ export default function App() {
           <Pressable style={styles.editorAction} onPress={()=>setData(old=>({...old,copies:String(Math.min(1000,(parseInt(old.copies,10)||1)+1))}))}><Text style={styles.editorActionIcon}>▧</Text><Text style={styles.editorActionText}>Multiple</Text></Pressable>
         </View>
         <View style={styles.editorToolsGrid}>
-          { [['T','كتابة نص','text'],['🍴','إيموجي أكل','emoji'],['━','خط أفقي','hline'],['┃','خط عمودي','vline'],['▥','Bar Code','barcode'],['▦','QR Code','qr'],['▢','صورة','graphic'],['⌘','رموز','icon'],['▦','جدول','table'],['X','Excel','excel']].map(([ico,label,key])=><Pressable key={key} style={styles.editorTool} onPress={()=>{if(key==='text'){setShowEditorFields(true);setNewText('');}else if(key==='emoji')setShowEmojiPicker(v=>!v);else if(key==='hline')addCustomElement('line','','h');else if(key==='vline')addCustomElement('line','','v');else Alert.alert(label,'هذه الأداة غير مفعّلة بعد.');}}><Text style={styles.editorToolIcon}>{ico}</Text><Text style={styles.editorToolLabel}>{label}</Text></Pressable>)}
+          { [['T','كتابة نص','text'],['🍴','إيموجي أكل','emoji'],['━','خط أفقي','hline'],['┃','خط عمودي','vline'],['▥','Bar Code','barcode'],['▦','QR Code','qr'],['▢','صورة','graphic'],['⌘','رموز','icon'],['▦','جدول','table'],['X','Excel','excel']].map(([ico,label,key])=><Pressable key={key} style={styles.editorTool} onPress={()=>{if(key==='text'){setShowEditorFields(true);setNewText('');}else if(key==='emoji')setShowEmojiPicker(v=>!v);else if(key==='hline')addCustomElement('line','','h');else if(key==='vline')addCustomElement('line','','v');else if(['barcode','qr','icon','table'].includes(key)){setToolMode(key);setToolValue(key==='barcode'?'123456789':key==='qr'?'https://':'');}else if(key==='graphic')Alert.alert('صورة','إضافة الصور من معرض الهاتف تحتاج إضافة مكتبة اختيار الصور إلى نسخة التطبيق.');else if(key==='excel')Alert.alert('Excel','استيراد ملفات Excel غير مفعّل في هذه النسخة.');}}><Text style={styles.editorToolIcon}>{ico}</Text><Text style={styles.editorToolLabel}>{label}</Text></Pressable>)}
         </View>
+        {toolMode!==''&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>{toolMode==='barcode'?'بيانات الباركود':toolMode==='qr'?'محتوى QR Code':toolMode==='icon'?'اختيار رمز':'محتوى الجدول'}</Text>
+          {toolMode==='icon'?<View style={styles.emojiGrid}>{['★','♥','✓','●','◆','■','♨','♻','🍽','⚖','℃','٪'].map(v=><Pressable key={v} style={styles.emojiButton} onPress={()=>{addCustomElement('text',v);setToolMode('');}}><Text style={styles.emojiText}>{v}</Text></Pressable>)}</View>:<><TextInput style={styles.input} value={toolValue} onChangeText={setToolValue} placeholder={toolMode==='barcode'?'أدخل الأرقام أو النص للباركود':toolMode==='qr'?'أدخل الرابط أو النص': 'اكتب صفوف الجدول وافصل الأعمدة بعلامة |'} textAlign="right" multiline={toolMode==='table'}/><Pressable style={styles.secondaryButton} onPress={()=>{if(!toolValue.trim()){Alert.alert('محتوى مطلوب','اكتب المحتوى أولاً.');return;}if(toolMode==='barcode'||toolMode==='qr')addCodeElement(toolMode,toolValue);else addCustomElement('text',toolValue.split('|').join('   |   '));setToolMode('');setToolValue('');}}><Text style={styles.secondaryText}>إضافة إلى الملصق</Text></Pressable></>}
+        </View>}
         {showEmojiPicker&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>إيموجيات الطعام</Text><View style={styles.emojiGrid}>{['🍗','🍚','🥗','🥑','🍎','🥦','🥕','🍅','🍳','🥩','🍝','🍞','🧀','🍓','🍌','🍕'].map(e=><Pressable key={e} style={styles.emojiButton} onPress={()=>{addCustomElement('emoji',e);setShowEmojiPicker(false);}}><Text style={styles.emojiText}>{e}</Text></Pressable>)}</View></View>}
         {showEditorFields&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>بيانات الملصق</Text>
           <View style={styles.field}><Text style={styles.label}>نص جديد</Text><TextInput style={styles.input} value={newText} onChangeText={setNewText} placeholder="اكتب النص الذي تريد إضافته" textAlign="right"/><Pressable style={styles.secondaryButton} onPress={()=>{if(newText.trim()){addCustomElement('text',newText.trim());setNewText('');}}}><Text style={styles.secondaryText}>إضافة النص إلى الملصق</Text></Pressable></View>
