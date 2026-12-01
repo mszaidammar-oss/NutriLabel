@@ -473,11 +473,11 @@ export default function App() {
         </View>
         {printHistory.length === 0 ? <Text style={styles.hint}>ما في عمليات طباعة محفوظة بعد.</Text> : printHistory.slice(0,10).map(item => (
           <View key={item.id} style={styles.savedItem}>
-            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setEditingId(null); setPage('editor'); Alert.alert('تم فتح الملصق', 'اضغط طباعة الملصق لإعادة طباعته من قسم الطباعة.'); }}>
+            <Pressable style={styles.savedOpen} onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(null); setPage('editor'); Alert.alert('تم فتح الملصق', 'اضغط طباعة الملصق لإعادة طباعته من المحرر.'); }}>
               <Text style={styles.deviceName}>{item.name}</Text>
               <Text style={styles.deviceAddress}>{new Date(item.printedAt).toLocaleString()}</Text>
             </Pressable>
-            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setEditingId(null); }}><Text style={styles.libraryAction}>فتح</Text></Pressable>
+            <Pressable onPress={() => { setData({ ...initial, ...item.data }); setElementPositions(item.data.elementPositions || initialPositions); setFontSizes(item.data.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setCustomElements(item.data.customElements || []); setLockedElements(item.data.lockedElements || {}); setFontFamilies(item.data.fontFamilies || {}); setElementRotations(item.data.elementRotations || {}); setEditingId(null); }}><Text style={styles.libraryAction}>فتح</Text></Pressable>
           </View>
         ))}
       </View>
