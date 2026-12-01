@@ -85,21 +85,40 @@ export default function App() {
 
   const dragStart = useRef(null);
   const dragHandlers = (key) => ({
+    // Capture the touch before the outer ScrollView can steal the gesture.
+    onStartShouldSetResponderCapture: () => true,
+    onMoveShouldSetResponderCapture: () => true,
     onStartShouldSetResponder: () => true,
     onMoveShouldSetResponder: () => true,
     onResponderGrant: (event) => {
-      setSelectedElement(key); setSelectedFontKey(key);
-      dragStart.current = { key, x: event.nativeEvent.pageX, y: event.nativeEvent.pageY, origin: elementPositions[key] || {x:0,y:0} };
+      setSelectedElement(key);
+      setSelectedFontKey(key);
+      dragStart.current = {
+        key,
+        x: event.nativeEvent.pageX,
+        y: event.nativeEvent.pageY,
+        origin: { ...(elementPositions[key] || { x: 0, y: 0 }) },
+        moved: false
+      };
     },
     onResponderMove: (event) => {
       const start = dragStart.current;
       if (!start || start.key !== key || lockedElements[key]) return;
-      const dx = Math.round((event.nativeEvent.pageX - start.x) / 6);
-      const dy = Math.round((event.nativeEvent.pageY - start.y) / 6);
-      setElementPositions(old => ({...old,[key]:{x:Math.max(-20,Math.min(20,start.origin.x+dx)),y:Math.max(-20,Math.min(20,start.origin.y+dy))}}));
+      const dx = (event.nativeEvent.pageX - start.x) / 6;
+      const dy = (event.nativeEvent.pageY - start.y) / 6;
+      if (Math.abs(dx) + Math.abs(dy) > 0.8) start.moved = true;
+      if (!start.moved) return;
+      setElementPositions(old => ({
+        ...old,
+        [key]: {
+          x: Math.max(-24, Math.min(24, start.origin.x + dx)),
+          y: Math.max(-18, Math.min(18, start.origin.y + dy))
+        }
+      }));
     },
     onResponderRelease: () => { dragStart.current = null; },
-    onResponderTerminate: () => { dragStart.current = null; }
+    onResponderTerminate: () => { dragStart.current = null; },
+    onResponderTerminationRequest: () => false
   });
   const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))}));
   const resetFontSize = () => setFontSizes(old => ({...old,[selectedElement]:1}));
@@ -267,7 +286,7 @@ export default function App() {
     setBusy(true);
     try {
       await RNBluetoothClassic.writeToDevice(selected.address, makeTspl());
-      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes }, printedAt: new Date().toISOString() };
+      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies }, printedAt: new Date().toISOString() };
       const nextHistory = [entry, ...printHistory].slice(0, 30);
       setPrintHistory(nextHistory);
       await AsyncStorage.setItem('caloriesgram_print_history', JSON.stringify(nextHistory));
@@ -362,7 +381,7 @@ export default function App() {
         <View style={styles.editorFontPanel}><Text style={styles.editorFontTitle}>العنصر المحدد: {selectedCustom?(selectedCustom.type==='line'?'خط':selectedCustom.type==='emoji'?'إيموجي':'نص مضاف'):({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]}</Text>
           <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>setFontFamilies(old=>({...old,[selectedElement]:String(((Number(old[selectedElement]||1))%4)+1)}))}><Text style={styles.fontButtonText}>نوع الخط: {fontOptions[Number(fontFamilies[selectedElement]||1)-1]?.label||'عادي'}</Text></Pressable></View>
           <Text style={styles.editorFontTitle}>حجم الخط</Text>
-          <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Text style={styles.editorFontValue}>{fontSizes[selectedElement].toFixed(1)}×</Text><Pressable style={styles.fontButton} onPress={()=>changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable><Pressable style={styles.fontButton} onPress={resetFontSize}><Text style={styles.resetFontText}>تصفير</Text></Pressable></View>
+          <View style={styles.fontButtons}><Pressable style={styles.fontButton} onPress={()=>changeFontSize(0.1)}><Text style={styles.fontButtonText}>＋</Text></Pressable><Text style={styles.editorFontValue}>{Number(fontSizes[selectedElement] ?? 1).toFixed(1)}×</Text><Pressable style={styles.fontButton} onPress={()=>changeFontSize(-0.1)}><Text style={styles.fontButtonText}>−</Text></Pressable><Pressable style={styles.fontButton} onPress={resetFontSize}><Text style={styles.resetFontText}>تصفير</Text></Pressable></View>
         </View>
         {selectedCustom && <View style={styles.editorFieldsPanel}>
           <Text style={styles.sectionTitle}>خصائص العنصر المحدد</Text>
@@ -559,7 +578,7 @@ const styles = StyleSheet.create({
   moveButtonText: { color: '#FFFFFF', fontSize: 21, fontWeight: '900' },
   moveReadout: { color: '#42614E', textAlign: 'center', fontSize: 12, marginTop: 8, fontWeight: '700' },
   fontHint: { color: '#245B40', textAlign: 'center', fontWeight: '700' },
-  selectedPreview: { backgroundColor: '#E4F6EA', borderWidth: 1, borderColor: '#16A34A', borderRadius: 5 },
+  selectedPreview: { backgroundColor: '#EAF5FF', borderWidth: 1.5, borderColor: '#159FE5', borderRadius: 4 },
   fontControls: { backgroundColor: '#EAF5EE', borderRadius: 12, padding: 12, marginTop: 10, marginBottom: 14 },
   fontButtons: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 10 },
   fontButton: { backgroundColor: '#187448', borderRadius: 10, minWidth: 58, alignItems: 'center', paddingVertical: 7 },
