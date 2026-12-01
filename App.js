@@ -57,12 +57,15 @@ export default function App() {
     setSelectedElement(id); setSelectedFontKey(id);
   };
   const duplicateSelected = () => {
-    const item=customElements.find(x=>x.id===selectedElement);
-    if(!item){Alert.alert('نسخ العنصر','يمكن نسخ النصوص والخطوط والإيموجي المضافة.');return;}
+    const existing=customElements.find(x=>x.id===selectedElement);
+    const baseText={name:data.name,weight:'WEIGHT: '+data.weight+' g',calories:'CALORIES: '+data.calories+' kcal',carbs:'CARB: '+data.carbs+' g',protein:'PROTEIN: '+data.protein+' g',fat:'FAT: '+data.fat+' g',fiber:'FIBER: '+data.fiber+' g'};
+    const item=existing || {id:selectedElement,type:'text',text:baseText[selectedElement]||String(data[selectedElement]||'')};
     const id='item_'+Date.now();
     setCustomElements(old=>[...old,{...item,id}]);
     setElementPositions(old=>({...old,[id]:{x:(old[selectedElement]?.x||0)+2,y:(old[selectedElement]?.y||0)+2}}));
     setFontSizes(old=>({...old,[id]:fontSizes[selectedElement]||1}));
+    setFontFamilies(old=>({...old,[id]:fontFamilies[selectedElement]||'1'}));
+    setElementRotations(old=>({...old,[id]:elementRotations[selectedElement]||0}));
     setSelectedElement(id);setSelectedFontKey(id);
   };
   const deleteSelected = () => {
