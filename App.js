@@ -1,10 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, TextInput, ScrollView, StyleSheet, Pressable,
+  View, Text, TextInput, ScrollView, StyleSheet, Pressable, Image,
   Alert, ActivityIndicator, Platform, PermissionsAndroid
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
+import jpeg from 'jpeg-js';
+import { decode as decodeBase64 } from 'base64-arraybuffer';
 
 const initialPositions = {name:{x:0,y:0},weight:{x:0,y:0},calories:{x:0,y:0},carbs:{x:0,y:0},protein:{x:0,y:0},fat:{x:0,y:0},fiber:{x:0,y:0}};
 const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '', labelWidth: '50', labelHeight: '40', copies: '1', fontScale: '1', printDensity: '8', printSpeed: '4', labelGap: '2' };
@@ -46,7 +50,7 @@ export default function App() {
   const fontOptions = [{label:'عادي',face:'1'},{label:'سميك',face:'2'},{label:'كلاسيكي',face:'3'},{label:'رفيع',face:'4'}];
   const addCustomElement = (type, value, orientation='h') => {
     const id = 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000);
-    const item = {id,type,text:value || 'نص جديد',emoji:type==='emoji'?value:'',orientation,length:24};
+    const item = {id,type,text:value || 'نص جديد',emoji:type==='emoji'?value:'',imageBase64:type==='image'?value:null,orientation,length:24};
     setCustomElements(old=>[...old,item]);
     setElementPositions(old=>({...old,[id]:{x:0,y:0}}));
     setFontSizes(old=>({...old,[id]:1}));
@@ -71,6 +75,30 @@ export default function App() {
   const selectedCustom = customElements.find(x=>x.id===selectedElement);
   const selectedFontName = fontOptions.find(x=>x.face===(fontFamilies[selectedElement]||'1'))?.label || 'عادي';
   const cycleFont = () => setFontFamilies(old=>({...old,[selectedElement]:fontOptions[(fontOptions.findIndex(x=>x.face===(old[selectedElement]||'1'))+1)%fontOptions.length].face}));
+
+  const pickImage = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('إذن الصور مطلوب', 'اسمح للتطبيق بالوصول إلى الصور لإضافتها إلى الملصق.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 0.85
+      });
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+      const prepared = await ImageManipulator.manipulateAsync(
+        result.assets[0].uri,
+        [{ resize: { width: 480 } }],
+        { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true }
+      );
+      if (prepared.base64) addCustomElement('image', prepared.base64);
+    } catch (e) {
+      Alert.alert('تعذرت إضافة الصورة', String(e?.message || e));
+    }
+  };
 
   const dragStart = useRef(null);
   const dragHandlers = (key) => ({
@@ -218,6 +246,27 @@ export default function App() {
         const words={'🍗':'CHICKEN','🍚':'RICE','🥗':'SALAD','🥑':'AVOCADO','🍎':'APPLE','🥦':'BROCCOLI','🥕':'CARROT','🍅':'TOMATO','🍳':'EGG','🥩':'MEAT','🍝':'PASTA','🍞':'BREAD','🧀':'CHEESE','🍓':'STRAWBERRY','🍌':'BANANA','🍕':'PIZZA'};
         const printable=item.type==='emoji'?(words[item.emoji]||'FOOD'):String(item.text||'').replace(/[\\r\\n"]/g,' ').slice(0,28);
         const face=fontFamilies[item.id]||'1';
+        if(item.type==='image' && item.imageBase64) {
+          const decoded=jpeg.decode(new Uint8Array(decodeBase64(item.imageBase64)),{useTArray:true});
+          const imageScale=Math.min(1,240/decoded.width,160/decoded.height)*(fontSizes[item.id]||1);
+          const iw=Math.max(1,Math.round(decoded.width*imageScale)), ih=Math.max(1,Math.round(decoded.height*imageScale)), rowBytes=Math.ceil(iw/8);
+          let bitmap='';
+          for(let yy=0;yy<ih;yy++){
+            for(let bx=0;bx<rowBytes;bx++){
+              let byte=0;
+              for(let bit=0;bit<8;bit++){
+                const xx=bx*8+bit;
+                if(xx>=iw) continue;
+                const sxp=Math.min(decoded.width-1,Math.floor(xx/imageScale)), syp=Math.min(decoded.height-1,Math.floor(yy/imageScale));
+                const pi=(syp*decoded.width+sxp)*4;
+                const luminance=0.299*decoded.data[pi]+0.587*decoded.data[pi+1]+0.114*decoded.data[pi+2];
+                if(luminance<165) byte|=(1<<(7-bit));
+              }
+              bitmap+=byte.toString(16).padStart(2,'0').toUpperCase();
+            }
+          }
+          return 'BITMAP '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+rowBytes+','+ih+',0,'+bitmap;
+        }
         if(item.type==='barcode') return 'BARCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',\"128\",60,1,0,2,4,\"'+String(item.text||'123456789').replace(/[^A-Za-z0-9 .\-_$\/+%]/g,'').slice(0,30)+'\"';
         if(item.type==='shape') { const shapeScale=fontSizes[item.id]||1, sx=x(20+pos.x*8), sy=y(20+pos.y*8), ex=sx+Math.round(120*layoutScale*shapeScale), ey=sy+Math.round(80*layoutScale*shapeScale), th=Math.max(1,Math.round(2*layoutScale)); if(item.text==='circle'||item.text==='oval') return 'ELLIPSE '+sx+','+sy+','+ex+','+ey+','+th; if(item.text==='triangle') return ['LINE '+sx+','+ey+','+Math.round((sx+ex)/2)+','+sy+','+th,'LINE '+Math.round((sx+ex)/2)+','+sy+','+ex+','+ey+','+th,'LINE '+ex+','+ey+','+sx+','+ey+','+th].join('\r\n'); return 'BOX '+sx+','+sy+','+ex+','+ey+','+th; }
         if(item.type==='qr') return 'QRCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',L,4,A,0,\"'+String(item.text||'CALORIES GRAM').replace(/[\\r\\n\"]/g,' ').slice(0,100)+'\"';
@@ -307,7 +356,7 @@ export default function App() {
               ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
             ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6},{rotate:(elementRotations[key]||0)+'deg'}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
             {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPress={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6},{rotate:(elementRotations[item.id]||0)+'deg'}]}]}>
-              {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3*(fontSizes[item.id]||1),height:item.orientation==='v'?item.length*3*(fontSizes[item.id]||1):2,backgroundColor:'#111111'}}/>:item.type==='table'?<View style={{width:84,height:60,borderWidth:1,borderColor:'#111111',flexDirection:'row'}}>{[0,1,2].map(c=><View key={c} style={{flex:1,borderRightWidth:c<2?1:0,borderColor:'#111111'}}>{[0,1,2].map(r=><View key={r} style={{flex:1,borderBottomWidth:r<2?1:0,borderColor:'#111111'}}/>)}</View>)}</View>:item.type==='shape'?<View style={{width:70*(fontSizes[item.id]||1),height:48*(fontSizes[item.id]||1),borderWidth:2,borderColor:'#111111',borderRadius:item.text==='circle'?40:item.text==='oval'?24:0,transform:item.text==='triangle'?[{rotate:'45deg'}]:[]}}/>:item.type==='barcode'?<Text style={{fontSize:24,color:'#111111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:27,color:'#111111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:(fontFamilies[item.id]||'1')==='2'?'900':'700',color:'#111111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
+              {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3*(fontSizes[item.id]||1),height:item.orientation==='v'?item.length*3*(fontSizes[item.id]||1):2,backgroundColor:'#111111'}}/>:item.type==='table'?<View style={{width:84,height:60,borderWidth:1,borderColor:'#111111',flexDirection:'row'}}>{[0,1,2].map(c=><View key={c} style={{flex:1,borderRightWidth:c<2?1:0,borderColor:'#111111'}}>{[0,1,2].map(r=><View key={r} style={{flex:1,borderBottomWidth:r<2?1:0,borderColor:'#111111'}}/>)}</View>)}</View>:item.type==='image'?<Image source={{uri:'data:image/jpeg;base64,'+item.imageBase64}} style={{width:100*(fontSizes[item.id]||1),height:72*(fontSizes[item.id]||1)}} resizeMode="contain"/>:item.type==='shape'?<View style={{width:70*(fontSizes[item.id]||1),height:48*(fontSizes[item.id]||1),borderWidth:2,borderColor:'#111111',borderRadius:item.text==='circle'?40:item.text==='oval'?24:0,transform:item.text==='triangle'?[{rotate:'45deg'}]:[]}}/>:item.type==='barcode'?<Text style={{fontSize:24,color:'#111111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:27,color:'#111111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:(fontFamilies[item.id]||'1')==='2'?'900':'700',color:'#111111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
             </Pressable>)}
           </View>
         </View>
@@ -322,7 +371,7 @@ export default function App() {
           <Pressable style={styles.editorAction} onPress={()=>setData(old=>({...old,copies:String(Math.min(1000,(parseInt(old.copies,10)||1)+1))}))}><Text style={styles.editorActionIcon}>▧</Text><Text style={styles.editorActionText}>Multiple</Text></Pressable>
         </View>
         <View style={styles.editorToolsGrid}>
-          { [['T','كتابة نص','text'],['🍴','إيموجي أكل','emoji'],['━','خط أفقي','hline'],['┃','خط عمودي','vline'],['▭','مستطيل','rect'],['◯','دائرة','circle'],['△','مثلث','triangle'],['▥','Bar Code','barcode'],['▦','QR Code','qr'],['▦','جدول','table'],['▢','صورة','graphic'],['⌘','رموز','icon'],['X','Excel','excel']].map(([ico,label,key])=><Pressable key={key} style={styles.editorTool} onPress={()=>{if(key==='text'){setPendingElementType('text');setShowEditorFields(true);setNewText('');}else if(key==='barcode'){setPendingElementType('barcode');setShowEditorFields(true);setNewText('123456789');}else if(key==='qr'){setPendingElementType('qr');setShowEditorFields(true);setNewText('CALORIES GRAM');}else if(key==='table'){addCustomElement('table','');}else if(key==='rect'){addCustomElement('shape','rect');}else if(key==='circle'){addCustomElement('shape','circle');}else if(key==='triangle'){addCustomElement('shape','triangle');}else if(key==='emoji')setShowEmojiPicker(v=>!v);else if(key==='hline')addCustomElement('line','','h');else if(key==='vline')addCustomElement('line','','v');else Alert.alert(label,'هذه الأداة غير مفعّلة بعد.');}}><Text style={styles.editorToolIcon}>{ico}</Text><Text style={styles.editorToolLabel}>{label}</Text></Pressable>)}
+          { [['T','كتابة نص','text'],['🍴','إيموجي أكل','emoji'],['━','خط أفقي','hline'],['┃','خط عمودي','vline'],['▭','مستطيل','rect'],['◯','دائرة','circle'],['△','مثلث','triangle'],['▥','Bar Code','barcode'],['▦','QR Code','qr'],['▦','جدول','table'],['▢','صورة','graphic'],['⌘','رموز','icon'],['X','Excel','excel']].map(([ico,label,key])=><Pressable key={key} style={styles.editorTool} onPress={()=>{if(key==='text'){setPendingElementType('text');setShowEditorFields(true);setNewText('');}else if(key==='barcode'){setPendingElementType('barcode');setShowEditorFields(true);setNewText('123456789');}else if(key==='qr'){setPendingElementType('qr');setShowEditorFields(true);setNewText('CALORIES GRAM');}else if(key==='table'){addCustomElement('table','');}else if(key==='graphic'){pickImage();}else if(key==='icon'){setShowEmojiPicker(v=>!v);}else if(key==='rect'){addCustomElement('shape','rect');}else if(key==='circle'){addCustomElement('shape','circle');}else if(key==='triangle'){addCustomElement('shape','triangle');}else if(key==='emoji')setShowEmojiPicker(v=>!v);else if(key==='hline')addCustomElement('line','','h');else if(key==='vline')addCustomElement('line','','v');else Alert.alert(label,'هذه الأداة غير مفعّلة بعد.');}}><Text style={styles.editorToolIcon}>{ico}</Text><Text style={styles.editorToolLabel}>{label}</Text></Pressable>)}
         </View>
         {showEmojiPicker&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>إيموجيات الطعام</Text><View style={styles.emojiGrid}>{['🍗','🍚','🥗','🥑','🍎','🥦','🥕','🍅','🍳','🥩','🍝','🍞','🧀','🍓','🍌','🍕'].map(e=><Pressable key={e} style={styles.emojiButton} onPress={()=>{addCustomElement('emoji',e);setShowEmojiPicker(false);}}><Text style={styles.emojiText}>{e}</Text></Pressable>)}</View></View>}
         {showEditorFields&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>بيانات الملصق</Text>
