@@ -1,4 +1,4 @@
-name: Android APK
+name: Android APK # CALORIES GRAM editor build
 on:
   push:
     branches: [main]
