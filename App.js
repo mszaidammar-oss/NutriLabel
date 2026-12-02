@@ -297,6 +297,7 @@ export default function App() {
         const pos=elementPositions[item.id]||{x:0,y:0};
         if(item.type==='line') return 'BAR '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+Math.max(1,Math.round((item.orientation==='v'?2:item.length*8)*layoutScale))+','+Math.max(1,Math.round((item.orientation==='v'?item.length*8:2)*layoutScale));
         if(item.type==='shape') return 'BOX '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+x(20+pos.x*8+item.length*8)+','+y(20+pos.y*8+Math.max(12,item.length*6))+',2';
+        if(item.type==='table') { const t=String(item.text||'').replace(/[\\r\\n]+/g,' / ').replace(/"/g,' ').slice(0,28); return 'BOX '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+x(20+pos.x*8+item.length*8)+','+y(20+pos.y*8+Math.max(12,item.length*6))+',1\\r\\nTEXT '+x(22+pos.x*8)+','+y(22+pos.y*8)+',"1",0,1,1,"'+t+'"'; }
         if(item.type==='barcode') { const code=String(item.text||'').replace(/[^A-Za-z0-9 ._$\/+%-]/g,'').slice(0,24); return 'BARCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',"128",'+Math.max(30,Math.round(48*layoutScale))+',1,0,2,4,"'+code+'"'; }
         if(item.type==='qr') { const code=String(item.text||'').replace(/[\\r\\n"]/g,' ').slice(0,80); return 'QRCODE '+x(20+pos.x*8)+','+y(20+pos.y*8)+',L,4,A,0,"'+code+'"'; }
         const words={'🍗':'CHICKEN','🍚':'RICE','🥗':'SALAD','🥑':'AVOCADO','🍎':'APPLE','🥦':'BROCCOLI','🥕':'CARROT','🍅':'TOMATO','🍳':'EGG','🥩':'MEAT','🍝':'PASTA','🍞':'BREAD','🧀':'CHEESE','🍓':'STRAWBERRY','🍌':'BANANA','🍕':'PIZZA'};
@@ -390,7 +391,7 @@ export default function App() {
                 ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
               ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6},{rotate:(elementRotations[key]||0)+'deg'}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
               {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPressIn={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6},{rotate:(elementRotations[item.id]||0)+'deg'}]}]}>
-                {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='shape'?<View style={{width:item.length*3,height:Math.max(18,item.length*2),borderWidth:2,borderColor:'#111'}}/>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:'700',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
+                {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='shape'?<View style={{width:item.length*3,height:Math.max(18,item.length*2),borderWidth:2,borderColor:'#111'}}/>:item.type==='table'?<View style={{borderWidth:1,borderColor:'#111',padding:3}}>{String(item.text||'').split('\\n').map((line,i)=><Text key={i} style={{fontSize:9,color:'#111',borderBottomWidth:i===0?1:0,borderColor:'#111'}}>{line}</Text>)}</View>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:'700',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
               </Pressable>)}
             </View>
           </View>
@@ -426,7 +427,7 @@ export default function App() {
               else if(key==='barcode'||key==='qr'){setToolMode(key);setToolValue(key==='barcode'?'123456789':'https://');}
               else if(key==='icons'){setShowEmojiPicker(true);setEditorTab('Content');}
               else if(key==='image')Alert.alert('Image','اختيار صورة من معرض الهاتف سيتم تفعيله ضمن تطوير أداة الصور.');
-              else if(key==='shape'){addCustomElement('shape','');setEditorTab('Layout');} else if(key==='table'){Alert.alert('جدول','إضافة الجدول قيد التطوير؛ لا أريد إظهار أداة وهمية.');}
+              else if(key==='shape'){addCustomElement('shape','');setEditorTab('Layout');} else if(key==='table'){addCustomElement('table','ITEM   VALUE\n-----  -----\nFood   0');setEditorTab('Layout');}
             }}><Text style={styles.dlabelToolIcon}>{ico}</Text><Text style={styles.dlabelToolText}>{label}</Text></Pressable>)}
           </ScrollView>
           <View style={styles.dlabelTabs}>
