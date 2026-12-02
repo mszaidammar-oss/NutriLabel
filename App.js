@@ -171,6 +171,28 @@ export default function App() {
     setPage('editor');
   };
 
+
+  const builtInTemplates = [
+    {id:'classic',name:'Classic Nutrition',subtitle:'ملصق غذائي كلاسيكي',badge:'الأكثر استخداماً',scale:1,layout:'classic'},
+    {id:'compact',name:'Compact Label',subtitle:'تصميم مضغوط للمساحات الصغيرة',badge:'50 × 40 mm',scale:0.82,layout:'compact'},
+    {id:'bold',name:'Bold Nutrition',subtitle:'عناوين واضحة وكبيرة',badge:'واضح',scale:1.12,layout:'bold'},
+    {id:'minimal',name:'Minimal',subtitle:'تصميم بسيط ونظيف',badge:'بسيط',scale:0.95,layout:'minimal'},
+    {id:'kitchen',name:'Kitchen Prep',subtitle:'ملصق تحضير ووجبات',badge:'للمطاعم',scale:1,layout:'kitchen'},
+    {id:'product',name:'Product Label',subtitle:'ملصق منتج مع مساحة للباركود',badge:'منتجات',scale:0.9,layout:'product'}
+  ];
+  const useTemplate = (template) => {
+    const base={...initial,name:'',weight:'',calories:'',carbs:'',protein:'',fat:'',fiber:''};
+    let extras=[];
+    if(template.layout==='kitchen') extras=[{id:'item_kitchen_title',type:'text',text:'PREP DATE: ____',orientation:'h',length:24}];
+    if(template.layout==='product') extras=[{id:'item_product_barcode',type:'barcode',text:'123456789',orientation:'h',length:24}];
+    if(template.layout==='minimal') extras=[{id:'item_minimal_rule',type:'line',text:'',orientation:'h',length:34}];
+    setData(base); setEditingId(null); setCustomElements(extras);
+    setElementPositions({...initialPositions,...Object.fromEntries(extras.map(x=>[x.id,{x:0,y:0}]))});
+    setFontSizes({name:template.scale,weight:template.scale,calories:template.scale,carbs:template.scale,protein:template.scale,fat:template.scale,fiber:template.scale,...Object.fromEntries(extras.map(x=>[x.id,1]))});
+    setLockedElements({}); setFontFamilies({}); setSelectedElement('name');
+    setShowEditorFields(true); setFileSection('Cloud file'); setPage('editor');
+  };
+
   const ready = useMemo(() => data.name.trim().length > 0, [data.name]);
 
   const scanPaired = async () => {
@@ -419,7 +441,14 @@ export default function App() {
           {['Label','Data','Image','Shading'].map(tab=><Pressable key={tab} onPress={()=>setFileCategory(tab)}><Text style={[styles.filesCategory,fileCategory===tab&&styles.filesCategoryActive]}>{tab}</Text></Pressable>)}
           <Pressable onPress={()=>Alert.alert('More','إعدادات الملفات')}><Text style={styles.filesMore}>⋮</Text></Pressable>
         </View>
-        {fileSection==='Cloud file' && fileCategory==='Label' ? (saved.filter(item=>(item.name||'').toLowerCase().includes(fileSearch.toLowerCase())).map(item=><View key={item.id} style={styles.cloudFileRow}>
+        {fileSection==='Templates' ? <View style={{paddingTop:12}}>
+          <Text style={{fontSize:18,fontWeight:'800',color:'#173D33',textAlign:'right',marginBottom:12}}>قوالب جاهزة للتعديل</Text>
+          {builtInTemplates.filter(t=>(t.name+' '+t.subtitle).toLowerCase().includes(fileSearch.toLowerCase())).map(template=><Pressable key={template.id} style={styles.templateCard} onPress={()=>useTemplate(template)}>
+            <View style={styles.templateThumb}><View style={styles.templatePaper}><Text style={styles.templatePaperTitle}>{template.layout==='minimal'?'PRODUCT':template.layout==='kitchen'?'MEAL PREP':'NUTRITION FACTS'}</Text><View style={styles.templatePaperRule}/>{['WEIGHT','CALORIES','PROTEIN','CARB','FAT','FIBER'].slice(0,template.layout==='compact'?4:6).map(k=><Text key={k} style={styles.templatePaperLine}>{k}  ─────</Text>)}{template.layout==='product'&&<Text style={styles.templatePaperCode}>▥ ▥ ▥</Text>}</View></View>
+            <View style={styles.templateCardInfo}><Text style={styles.templateCardName}>{template.name}</Text><Text style={styles.templateCardSub}>{template.subtitle}</Text><Text style={styles.templateCardBadge}>{template.badge}</Text></View><Text style={{fontSize:25,color:'#078447'}}>›</Text>
+          </Pressable>)}
+          <Text style={styles.hint}>اختر قالباً لفتحه في المحرر، ثم عدّل النصوص والعناصر واحفظه ضمن تصاميمك.</Text>
+        </View> : fileSection==='Cloud file' && fileCategory==='Label' ? (saved.filter(item=>(item.name||'').toLowerCase().includes(fileSearch.toLowerCase())).map(item=><View key={item.id} style={styles.cloudFileRow}>
           <Pressable style={styles.cloudThumb} onPress={()=>openSticker(item)}>
             <Text numberOfLines={1} style={styles.cloudThumbName}>{item.name||'Label'}</Text>
             <View style={styles.cloudThumbTable}><Text style={styles.cloudThumbText}>calories  {item.data?.calories||'0'}</Text><Text style={styles.cloudThumbText}>protein   {item.data?.protein||'0'}</Text><Text style={styles.cloudThumbText}>carbs     {item.data?.carbs||'0'}</Text><Text style={styles.cloudThumbText}>fat       {item.data?.fat||'0'}</Text><Text style={styles.cloudThumbText}>fibers    {item.data?.fiber||'0'}</Text></View>
@@ -434,7 +463,7 @@ export default function App() {
         {showCreateMenu&&<View style={styles.createMenuOverlay}>
           <Pressable style={styles.createMenuBackdrop} onPress={()=>setShowCreateMenu(false)}/>
           <View style={styles.createMenuSheet}>
-            <Pressable style={[styles.createMenuCard,{backgroundColor:'#F5F0FF'}]} onPress={()=>{setShowCreateMenu(false);Alert.alert('Templates','قوالب الملصقات');}}><Text style={styles.createMenuIcon}>▤</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>Label template</Text><Text style={styles.createMenuSub}>Find the right template to quickly create labels</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
+            <Pressable style={[styles.createMenuCard,{backgroundColor:'#F5F0FF'}]} onPress={()=>{setShowCreateMenu(false);setFileSection('Templates');}}><Text style={styles.createMenuIcon}>▤</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>Label template</Text><Text style={styles.createMenuSub}>Find the right template to quickly create labels</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
             <Pressable style={[styles.createMenuCard,{backgroundColor:'#EFF9FC'}]} onPress={()=>{setShowCreateMenu(false);Alert.alert('Scan code','ميزة مسح الباركود تحتاج تفعيل الكاميرا.');}}><Text style={styles.createMenuIcon}>▣</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>Scan code new</Text><Text style={styles.createMenuSub}>Scan label packaging barcodes to quickly create labels of the same size</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
             <Pressable style={[styles.createMenuCard,{backgroundColor:'#FCF8ED'}]} onPress={()=>{setShowCreateMenu(false);Alert.alert('AI','استيراد تصميم من صورة');}}><Text style={styles.createMenuIcon}>▧</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>AI NEW  VIP</Text><Text style={styles.createMenuSub}>Recognize label images and quickly create labels</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
             <Pressable style={[styles.createMenuCard,styles.createMenuPrimary]} onPress={()=>{setShowCreateMenu(false);setData(initial);setEditingId(null);setCustomElements([]);setElementPositions(initialPositions);setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});setLockedElements({});setFontFamilies({});setPage('editor');}}><Text style={styles.createMenuIcon}>＋</Text><View style={styles.createMenuCopy}><Text style={[styles.createMenuTitle,{color:'#FFFFFF'}]}>Create a blank label</Text><Text style={[styles.createMenuSub,{color:'#E7F5FF'}]}>Customize label size and create blank labels</Text></View><Text style={{color:'#FFFFFF',fontSize:26}}>›</Text></Pressable>
@@ -510,6 +539,19 @@ export default function App() {
 
 const styles = StyleSheet.create({
   filesPage:{backgroundColor:'#FFFFFF',marginHorizontal:-18,marginTop:-18,minHeight:780,paddingHorizontal:22,paddingBottom:90},
+
+  templateCard:{minHeight:124,flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E8EEE9',borderRadius:14,padding:10,marginBottom:10},
+  templateThumb:{width:88,height:102,backgroundColor:'#F1F4F2',borderRadius:9,alignItems:'center',justifyContent:'center',marginRight:12,padding:7},
+  templatePaper:{width:66,minHeight:84,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#222',padding:5},
+  templatePaperTitle:{fontSize:7,fontWeight:'900',color:'#111',textAlign:'center'},
+  templatePaperRule:{height:2,backgroundColor:'#222',marginVertical:3},
+  templatePaperLine:{fontSize:5,color:'#111',fontWeight:'700',lineHeight:9},
+  templatePaperCode:{fontSize:11,color:'#111',textAlign:'center'},
+  templateCardInfo:{flex:1},
+  templateCardName:{fontSize:15,fontWeight:'800',color:'#213C2E',textAlign:'right'},
+  templateCardSub:{fontSize:11,color:'#839087',textAlign:'right',marginTop:5},
+  templateCardBadge:{fontSize:10,color:'#087A43',textAlign:'right',marginTop:8,fontWeight:'800'},
+
   filesTabs:{height:62,flexDirection:'row',alignItems:'center',gap:28},
   filesTab:{height:62,justifyContent:'center',position:'relative'},
   filesTabText:{fontSize:18,color:'#999999'},filesTabActive:{color:'#0789E8',fontWeight:'700'},
