@@ -396,27 +396,6 @@ export default function App() {
             </View>
           </View>
         </View>
-        <View style={styles.selectionPanel}>
-          <View style={styles.selectionHeading}><Text style={styles.selectionTitle}>العنصر المحدد</Text><Text style={styles.selectionName}>{selectedCustom?(selectedCustom.type==='line'?'خط':selectedCustom.type==='emoji'?'إيموجي':'عنصر مضاف'):({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]}</Text></View>
-          <View style={styles.selectionActions}>
-            <Pressable style={styles.selectionAction} onPress={()=>resizeSelected(1)}><Text style={styles.selectionActionIcon}>＋</Text><Text style={styles.selectionActionText}>تكبير</Text></Pressable>
-            <Pressable style={styles.selectionAction} onPress={()=>resizeSelected(-1)}><Text style={styles.selectionActionIcon}>－</Text><Text style={styles.selectionActionText}>تصغير</Text></Pressable>
-            <Pressable style={styles.selectionAction} onPress={rotateSelected}><Text style={styles.selectionActionIcon}>↻</Text><Text style={styles.selectionActionText}>تدوير</Text></Pressable>
-             <Pressable style={styles.selectionAction} onPress={cycleFont}><Text style={styles.selectionActionIcon}>Aa</Text><Text style={styles.selectionActionText}>{selectedFontName}</Text></Pressable>
-            <Pressable style={styles.selectionAction} onPress={duplicateSelected}><Text style={styles.selectionActionIcon}>▣</Text><Text style={styles.selectionActionText}>نسخ</Text></Pressable>
-            <Pressable style={styles.selectionAction} onPress={toggleLockSelected}><Text style={styles.selectionActionIcon}>{lockedElements[selectedElement]?'🔒':'🔓'}</Text><Text style={styles.selectionActionText}>{lockedElements[selectedElement]?'فتح':'قفل'}</Text></Pressable>
-            <Pressable style={styles.selectionAction} onPress={deleteSelected}><Text style={[styles.selectionActionIcon,{color:'#C44'}]}>×</Text><Text style={styles.selectionActionText}>حذف</Text></Pressable>
-          </View>
-          <View style={styles.moveControls}>
-            <Text style={styles.moveCaption}>تحريك دقيق</Text>
-            <Pressable style={styles.moveKey} onPress={()=>moveElement('x',-1)}><Text style={styles.moveKeyText}>←</Text></Pressable>
-            <Pressable style={styles.moveKey} onPress={()=>moveElement('y',-1)}><Text style={styles.moveKeyText}>↑</Text></Pressable>
-            <Pressable style={styles.moveKey} onPress={()=>moveElement('y',1)}><Text style={styles.moveKeyText}>↓</Text></Pressable>
-            <Pressable style={styles.moveKey} onPress={()=>moveElement('x',1)}><Text style={styles.moveKeyText}>→</Text></Pressable>
-            <Pressable style={styles.moveReset} onPress={()=>{setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}));setElementRotations(old=>({...old,[selectedElement]:0}));resetFontSize();}}><Text style={styles.moveResetText}>إعادة ضبط</Text></Pressable>
-          </View>
-          {selectedCustom&&['text','table','barcode','qr'].includes(selectedCustom.type)&&<TextInput style={styles.input} value={selectedCustom.text} onChangeText={value=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:value}:item))} textAlign="right" multiline={selectedCustom.type==='table'} placeholder="تعديل محتوى العنصر المحدد"/>}
-        </View>
         <View style={styles.dlabelDock}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dlabelToolRail}>
             {[
@@ -452,7 +431,10 @@ export default function App() {
                   <Pressable style={[styles.dlabelFormatButton,textUnderline&&styles.dlabelFormatActive]} onPress={()=>setTextUnderline(v=>!v)}><Text style={[styles.dlabelFormatLabel,{textDecorationLine:'underline'}]}>U</Text></Pressable>
                   {['left','center','right'].map((a,i)=><Pressable key={a} style={[styles.dlabelFormatButton,textAlign===a&&styles.dlabelFormatActive]} onPress={()=>setTextAlign(a)}><Text style={styles.dlabelFormatLabel}>{['≡','☰','≡'][i]}</Text></Pressable>)}
                 </View>
-                <Text style={styles.hint}>حدد أي عنصر على مساحة التصميم لتغيير تنسيقه وحجمه.</Text>
+                {selectedCustom&&['text','table','barcode','qr'].includes(selectedCustom.type)&&<TextInput style={styles.input} value={selectedCustom.text} onChangeText={value=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:value}:item))} textAlign="right" multiline={selectedCustom.type==='table'} placeholder="محتوى العنصر"/>}
+                <View style={styles.dlabelFormatRow}><Pressable style={styles.dlabelFormatButton} onPress={()=>resizeSelected(-1)}><Text style={styles.dlabelFormatLabel}>−</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={()=>resizeSelected(1)}><Text style={styles.dlabelFormatLabel}>＋</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={rotateSelected}><Text style={styles.dlabelFormatLabel}>↻</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={duplicateSelected}><Text style={styles.dlabelFormatLabel}>▣</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={toggleLockSelected}><Text style={styles.dlabelFormatLabel}>🔒</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={deleteSelected}><Text style={styles.dlabelFormatLabel}>×</Text></Pressable></View>
+                <View style={styles.moveControls}><Text style={styles.moveCaption}>Position</Text><Pressable style={styles.moveKey} onPress={()=>moveElement('x',-1)}><Text style={styles.moveKeyText}>←</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('y',-1)}><Text style={styles.moveKeyText}>↑</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('y',1)}><Text style={styles.moveKeyText}>↓</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('x',1)}><Text style={styles.moveKeyText}>→</Text></Pressable></View>
+                <Text style={styles.hint}>حدد عنصراً من مساحة التصميم لتعديل خصائصه.</Text>
               </View>:<View>
                 <Text style={styles.dlabelPanelTitle}>Layout · Position and object</Text>
                 <View style={styles.selectionActions}>
@@ -627,6 +609,15 @@ const styles = StyleSheet.create({
   createMenuClose:{alignSelf:'center',width:72,height:72,borderRadius:36,backgroundColor:'#F7F7F7',alignItems:'center',justifyContent:'center',marginTop:8},
   createMenuCloseText:{fontSize:38,color:'#333',lineHeight:42},
 
+  editorWorkspace:{flex:1,backgroundColor:'#E8ECEA'},
+  editorTopbar:{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:12,borderBottomWidth:1,borderColor:'#E0E6E2'},
+  editorWorkspaceHead:{paddingHorizontal:14,paddingVertical:8,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
+  canvasStage:{backgroundColor:'#E9EDEB',paddingBottom:10,minHeight:190},
+  canvasStageInner:{flexDirection:'row',justifyContent:'center',alignItems:'center',paddingHorizontal:10},
+  editorSticker:{minWidth:210,maxWidth:310,alignSelf:'center'},
+  dlabelDock:{backgroundColor:'#FFFFFF',borderTopLeftRadius:16,borderTopRightRadius:16,marginTop:0,borderTopWidth:1,borderColor:'#DDE3E0',flex:1},
+  dlabelPanel:{backgroundColor:'#FFFFFF',padding:13,minHeight:130,maxHeight:210},
+  dlabelTabs:{flexDirection:'row',justifyContent:'space-around',borderBottomWidth:1,borderColor:'#E7ECE9',backgroundColor:'#FAFBFA'},
   dlabelDock:{backgroundColor:'#FFFFFF',marginTop:10,borderTopWidth:1,borderColor:'#DDE3E0'},
   dlabelToolRail:{paddingHorizontal:10,paddingVertical:8,alignItems:'center',gap:8},
   dlabelTool:{width:66,alignItems:'center',justifyContent:'center',paddingVertical:5},
