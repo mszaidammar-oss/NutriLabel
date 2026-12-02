@@ -72,8 +72,8 @@ export default function App() {
     const id='item_'+Date.now();
     setCustomElements(old=>[...old,{...item,id}]);
     setElementPositions(old=>({...old,[id]:{x:(old[selectedElement]?.x||0)+2,y:(old[selectedElement]?.y||0)+2}}));
-    setFontSizes(old=>({...old,[id:fontSizes[selectedElement]||1]}));
-    setElementRotations(old=>({...old,[id:old[selectedElement]||0} }));
+    setFontSizes(old=>({...old,[id]:fontSizes[selectedElement]||1}));
+    setElementRotations(old=>({...old,[id]:old[selectedElement]||0}));
     setLockedElements(old=>({...old,[id]:false}));
     setSelectedElement(id);setSelectedFontKey(id);
   };
