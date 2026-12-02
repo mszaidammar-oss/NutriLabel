@@ -28,7 +28,7 @@ export default function App() {
   const [printHistory, setPrintHistory] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [page, setPage] = useState('home');
-  const [fileSection, setFileSection] = useState('Cloud file');
+  const [fileSection, setFileSection] = useState('ملفاتي');
   const [fileCategory, setFileCategory] = useState('Label');
   const [fileSearch, setFileSearch] = useState('');
   const [showCreateMenu, setShowCreateMenu] = useState(false);
@@ -181,12 +181,12 @@ export default function App() {
 
 
   const builtInTemplates = [
-    {id:'classic',name:'Classic Nutrition',subtitle:'ملصق غذائي كلاسيكي',badge:'الأكثر استخداماً',scale:1,layout:'classic'},
-    {id:'compact',name:'Compact Label',subtitle:'تصميم مضغوط للمساحات الصغيرة',badge:'50 × 40 mm',scale:0.82,layout:'compact'},
-    {id:'bold',name:'Bold Nutrition',subtitle:'عناوين واضحة وكبيرة',badge:'واضح',scale:1.12,layout:'bold'},
-    {id:'minimal',name:'Minimal',subtitle:'تصميم بسيط ونظيف',badge:'بسيط',scale:0.95,layout:'minimal'},
-    {id:'kitchen',name:'Kitchen Prep',subtitle:'ملصق تحضير ووجبات',badge:'للمطاعم',scale:1,layout:'kitchen'},
-    {id:'product',name:'Product Label',subtitle:'ملصق منتج مع مساحة للباركود',badge:'منتجات',scale:0.9,layout:'product'}
+    {id:'classic',name:'التغذية الكلاسيكي',subtitle:'ملصق غذائي كلاسيكي',badge:'الأكثر استخداماً',scale:1,layout:'classic'},
+    {id:'compact',name:'ملصق مضغوط',subtitle:'تصميم مضغوط للمساحات الصغيرة',badge:'50 × 40 mm',scale:0.82,layout:'compact'},
+    {id:'bold',name:'التغذية العريض',subtitle:'عناوين واضحة وكبيرة',badge:'واضح',scale:1.12,layout:'bold'},
+    {id:'minimal',name:'بسيط',subtitle:'تصميم بسيط ونظيف',badge:'بسيط',scale:0.95,layout:'minimal'},
+    {id:'kitchen',name:'تحضير المطبخ',subtitle:'ملصق تحضير ووجبات',badge:'للمطاعم',scale:1,layout:'kitchen'},
+    {id:'product',name:'ملصق منتج',subtitle:'ملصق منتج مع مساحة للباركود',badge:'منتجات',scale:0.9,layout:'product'}
   ];
   const useTemplate = (template) => {
     const base={...initial,name:'',weight:'',calories:'',carbs:'',protein:'',fat:'',fiber:''};
@@ -198,7 +198,7 @@ export default function App() {
     setElementPositions({...initialPositions,...Object.fromEntries(extras.map(x=>[x.id,{x:0,y:0}]))});
     setFontSizes({name:template.scale,weight:template.scale,calories:template.scale,carbs:template.scale,protein:template.scale,fat:template.scale,fiber:template.scale,...Object.fromEntries(extras.map(x=>[x.id,1]))});
     setLockedElements({}); setFontFamilies({}); setFontStyles({}); setElementRotations({}); setSelectedElement('name');
-    setShowEditorFields(true); setFileSection('Cloud file'); setPage('editor');
+    setShowEditorFields(true); setFileSection('ملفاتي'); setPage('editor');
   };
 
   const ready = useMemo(() => data.name.trim().length > 0, [data.name]);
@@ -433,21 +433,21 @@ export default function App() {
       </View>}
       {page === 'library' && <View style={styles.filesPage}>
         <View style={styles.filesTabs}>
-          {['Cloud file','Templates','Share'].map(tab=><Pressable key={tab} onPress={()=>setFileSection(tab)} style={styles.filesTab}><Text style={[styles.filesTabText,fileSection===tab&&styles.filesTabActive]}>{tab}</Text>{fileSection===tab&&<View style={styles.filesTabUnderline}/>}</Pressable>)}
+          {['ملفاتي','قوالب','مشاركة'].map(tab=><Pressable key={tab} onPress={()=>setFileSection(tab)} style={styles.filesTab}><Text style={[styles.filesTabText,fileSection===tab&&styles.filesTabActive]}>{tab}</Text>{fileSection===tab&&<View style={styles.filesTabUnderline}/>}</Pressable>)}
         </View>
-        <View style={styles.filesSearch}><Text style={styles.filesSearchIcon}>⌕</Text><TextInput value={fileSearch} onChangeText={setFileSearch} placeholder="Search file name" placeholderTextColor="#999" style={styles.filesSearchInput}/><Text style={styles.filesSearchFilter}>☷</Text></View>
+        <View style={styles.filesSearch}><Text style={styles.filesSearchIcon}>⌕</Text><TextInput value={fileSearch} onChangeText={setFileSearch} placeholder="ابحث عن اسم الملصق" placeholderTextColor="#999" style={styles.filesSearchInput}/><Text style={styles.filesSearchFilter}>☷</Text></View>
         <View style={styles.filesCategories}>
-          {['Label','Data','Image','Shading'].map(tab=><Pressable key={tab} onPress={()=>setFileCategory(tab)}><Text style={[styles.filesCategory,fileCategory===tab&&styles.filesCategoryActive]}>{tab}</Text></Pressable>)}
+          {['ملصقات','بيانات','صور','تظليل'].map(tab=><Pressable key={tab} onPress={()=>setFileCategory(tab)}><Text style={[styles.filesCategory,fileCategory===tab&&styles.filesCategoryActive]}>{tab}</Text></Pressable>)}
           <Pressable onPress={()=>Alert.alert('More','إعدادات الملفات')}><Text style={styles.filesMore}>⋮</Text></Pressable>
         </View>
-        {fileSection==='Templates' ? <View style={{paddingTop:12}}>
+        {fileSection==='قوالب' ? <View style={{paddingTop:12}}>
           <Text style={{fontSize:18,fontWeight:'800',color:'#173D33',textAlign:'right',marginBottom:12}}>قوالب جاهزة للتعديل</Text>
           {builtInTemplates.filter(t=>(t.name+' '+t.subtitle).toLowerCase().includes(fileSearch.toLowerCase())).map(template=><Pressable key={template.id} style={styles.templateCard} onPress={()=>useTemplate(template)}>
             <View style={styles.templateThumb}><View style={styles.templatePaper}><Text style={styles.templatePaperTitle}>{template.layout==='minimal'?'PRODUCT':template.layout==='kitchen'?'MEAL PREP':'NUTRITION FACTS'}</Text><View style={styles.templatePaperRule}/>{['WEIGHT','CALORIES','PROTEIN','CARB','FAT','FIBER'].slice(0,template.layout==='compact'?4:6).map(k=><Text key={k} style={styles.templatePaperLine}>{k}  ─────</Text>)}{template.layout==='product'&&<Text style={styles.templatePaperCode}>▥ ▥ ▥</Text>}</View></View>
             <View style={styles.templateCardInfo}><Text style={styles.templateCardName}>{template.name}</Text><Text style={styles.templateCardSub}>{template.subtitle}</Text><Text style={styles.templateCardBadge}>{template.badge}</Text></View><Text style={{fontSize:25,color:'#078447'}}>›</Text>
           </Pressable>)}
           <Text style={styles.hint}>اختر قالباً لفتحه في المحرر، ثم عدّل النصوص والعناصر واحفظه ضمن تصاميمك.</Text>
-        </View> : fileSection==='Cloud file' && fileCategory==='Label' ? (saved.filter(item=>(item.name||'').toLowerCase().includes(fileSearch.toLowerCase())).map(item=><View key={item.id} style={styles.cloudFileRow}>
+        </View> : fileSection==='ملفاتي' && fileCategory==='ملصقات' ? (saved.filter(item=>(item.name||'').toLowerCase().includes(fileSearch.toLowerCase())).map(item=><View key={item.id} style={styles.cloudFileRow}>
           <Pressable style={styles.cloudThumb} onPress={()=>openSticker(item)}>
             <Text numberOfLines={1} style={styles.cloudThumbName}>{item.name||'Label'}</Text>
             <View style={styles.cloudThumbTable}><Text style={styles.cloudThumbText}>calories  {item.data?.calories||'0'}</Text><Text style={styles.cloudThumbText}>protein   {item.data?.protein||'0'}</Text><Text style={styles.cloudThumbText}>carbs     {item.data?.carbs||'0'}</Text><Text style={styles.cloudThumbText}>fat       {item.data?.fat||'0'}</Text><Text style={styles.cloudThumbText}>fibers    {item.data?.fiber||'0'}</Text></View>
@@ -457,7 +457,7 @@ export default function App() {
             <Text style={styles.cloudFileMeta}>{item.data?.labelWidth||50}mmX{item.data?.labelHeight||40}mm   {item.createdAt?new Date(item.createdAt).toISOString().slice(0,10):''}</Text>
           </Pressable>
           <Pressable style={styles.cloudFileMore} onPress={()=>Alert.alert(item.name||'Label','إدارة الستيكر',[{text:'فتح',onPress:()=>openSticker(item)},{text:'حذف',style:'destructive',onPress:()=>deleteSticker(item.id)},{text:'إلغاء',style:'cancel'}])}><Text style={styles.cloudFileMoreText}>⋮</Text></Pressable>
-        </View>)) : <View style={styles.filesEmpty}><Text style={styles.filesEmptyText}>{fileSection==='Templates'?'Templates':fileSection==='Share'?'Shared files':fileCategory+' files'}</Text></View>}
+        </View>)) : <View style={styles.filesEmpty}><Text style={styles.filesEmptyText}>{fileSection==='قوالب'?'Templates':fileSection==='مشاركة'?'Shared files':fileCategory+' files'}</Text></View>}
         <Pressable style={styles.filesFab} onPress={()=>setShowCreateMenu(true)}><Text style={styles.filesFabText}>＋</Text></Pressable>
         {showCreateMenu&&<View style={styles.createMenuOverlay}>
           <Pressable style={styles.createMenuBackdrop} onPress={()=>setShowCreateMenu(false)}/>
@@ -528,7 +528,7 @@ export default function App() {
       <Text style={styles.footer}>CALORIES GRAM • إصدار أندرويد</Text>
       </>}
       {page !== 'editor' && <View style={styles.bottomNav}>
-        {[['home','⌂','Home'],['library','▤','Files'],['printer','♙','My']].map(([key,icon,label])=><Pressable key={key} style={styles.navItem} onPress={()=>setPage(key)}>
+        {[['home','⌂','الرئيسية'],['library','▤','ملصقاتي'],['printer','♙','الطابعة']].map(([key,icon,label])=><Pressable key={key} style={styles.navItem} onPress={()=>setPage(key)}>
           <Text style={[styles.navIcon,page===key&&styles.navActive]}>{icon}</Text><Text style={[styles.navLabel,page===key&&styles.navActive]}>{label}</Text>
         </Pressable>)}
       </View>}
