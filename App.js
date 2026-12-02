@@ -427,7 +427,7 @@ export default function App() {
               else if(key==='barcode'||key==='qr'){setToolMode(key);setToolValue(key==='barcode'?'123456789':'https://');}
               else if(key==='icons'){setShowEmojiPicker(true);setEditorTab('Content');}
               else if(key==='image')Alert.alert('Image','اختيار صورة من معرض الهاتف سيتم تفعيله ضمن تطوير أداة الصور.');
-              else if(key==='shape'){addCustomElement('shape','');setEditorTab('Layout');} else if(key==='table'){addCustomElement('table','ITEM   VALUE\n-----  -----\nFood   0');setEditorTab('Layout');}
+              else if(key==='shape'){addCustomElement('shape','');setEditorTab('Layout');} else if(key==='table'){addCustomElement('table','ITEM | VALUE | Food | 0');setEditorTab('Layout');}
             }}><Text style={styles.dlabelToolIcon}>{ico}</Text><Text style={styles.dlabelToolText}>{label}</Text></Pressable>)}
           </ScrollView>
           <View style={styles.dlabelTabs}>
