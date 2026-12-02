@@ -38,6 +38,12 @@ export default function App() {
   const moveElement = (axis, amount) => setElementPositions(old => ({...old,[selectedElement]:{...old[selectedElement],[axis]:Math.max(-12,Math.min(12,(old[selectedElement]?.[axis] || 0)+amount))}}));
   const [fontSizes, setFontSizes] = useState({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});
   const [showEditorFields, setShowEditorFields] = useState(false);
+  const [editorTab, setEditorTab] = useState('Content');
+  const [editorPanel, setEditorPanel] = useState('Text');
+  const [textAlign, setTextAlign] = useState('center');
+  const [textBold, setTextBold] = useState(true);
+  const [textItalic, setTextItalic] = useState(false);
+  const [textUnderline, setTextUnderline] = useState(false);
   const [customElements, setCustomElements] = useState([]);
   const [lockedElements, setLockedElements] = useState({});
   const [fontFamilies, setFontFamilies] = useState({});
@@ -409,13 +415,59 @@ export default function App() {
           </View>
           {selectedCustom?.type==='text'&&<TextInput style={styles.input} value={selectedCustom.text} onChangeText={value=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:value}:item))} textAlign="right" placeholder="تعديل النص المحدد"/>}
         </View>
-        <View style={styles.toolShelf}>
-          <Text style={styles.toolShelfTitle}>إضافة إلى الملصق</Text>
-          <View style={styles.editorToolsGrid}>
-            { [['T','كتابة نص','text'],['🍴','إيموجي أكل','emoji'],['━','خط أفقي','hline'],['┃','خط عمودي','vline'],['▥','باركود','barcode'],['▦','QR Code','qr'],['▢','صورة','graphic'],['⌘','رموز','icon']].map(([ico,label,key])=><Pressable key={key} style={styles.editorTool} onPress={()=>{if(key==='text'){setShowEditorFields(true);setNewText('');}else if(key==='emoji')setShowEmojiPicker(v=>!v);else if(key==='hline')addCustomElement('line','','h');else if(key==='vline')addCustomElement('line','','v');else if(['barcode','qr','icon'].includes(key)){setToolMode(key);setToolValue(key==='barcode'?'123456789':key==='qr'?'https://':'');}else if(key==='graphic')Alert.alert('صورة','إضافة الصور من معرض الهاتف غير مفعّلة بعد.');}}><Text style={styles.editorToolIcon}>{ico}</Text><Text style={styles.editorToolLabel}>{label}</Text></Pressable>)}
+        <View style={styles.dlabelDock}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dlabelToolRail}>
+            {[
+              ['T','Text','text'],['▧','Image','image'],['▥','Barcode','barcode'],['▦','QR code','qr'],['━','Line','line'],['□','Shape','shape'],['▦','Table','table'],['☺','Icons','icons']
+            ].map(([ico,label,key])=><Pressable key={key} style={styles.dlabelTool} onPress={()=>{
+              if(key==='text'){setEditorPanel('Text');setEditorTab('Content');setShowEditorFields(true);setNewText('');}
+              else if(key==='line'){addCustomElement('line','','h');setEditorTab('Layout');}
+              else if(key==='barcode'||key==='qr'){setToolMode(key);setToolValue(key==='barcode'?'123456789':'https://');}
+              else if(key==='icons'){setShowEmojiPicker(true);setEditorTab('Content');}
+              else if(key==='image')Alert.alert('Image','اختيار صورة من معرض الهاتف سيتم تفعيله ضمن تطوير أداة الصور.');
+              else if(key==='table'||key==='shape')Alert.alert(label,'أداة '+label+' قيد الإضافة للمحرر.');
+            }}><Text style={styles.dlabelToolIcon}>{ico}</Text><Text style={styles.dlabelToolText}>{label}</Text></Pressable>)}
+          </ScrollView>
+          <View style={styles.dlabelTabs}>
+            {['Data','Content','Sequence','Excel','Time'].map(tab=><Pressable key={tab} onPress={()=>{setEditorTab(tab);setShowEditorFields(tab==='Data');}} style={[styles.dlabelTab,editorTab===tab&&styles.dlabelTabActive]}><Text style={[styles.dlabelTabText,editorTab===tab&&styles.dlabelTabTextActive]}>{tab}</Text></Pressable>)}
           </View>
-          <Pressable style={styles.fieldsToggle} onPress={()=>setShowEditorFields(v=>!v)}><Text style={styles.fieldsToggleText}>{showEditorFields?'إخفاء بيانات الملصق':'تعديل بيانات الملصق والقياس'}</Text></Pressable>
+          <View style={styles.dlabelPanel}>
+            {editorTab==='Data'&&<View>
+              <Text style={styles.dlabelPanelTitle}>Nutrition data</Text>
+              {fields.map(([key,label,numeric])=><View key={key} style={styles.field}><Text style={styles.label}>{label}</Text><TextInput style={styles.input} value={data[key]} onChangeText={v=>setData(old=>({...old,[key]:v}))} placeholder={label} keyboardType={numeric?'decimal-pad':'default'} textAlign="right"/></View>)}
+              <View style={styles.dlabelInlineFields}>{['labelWidth','labelHeight','copies'].map((key,i)=><View key={key} style={{flex:1,marginHorizontal:3}}><Text style={styles.label}>{['Width mm','Height mm','Copies'][i]}</Text><TextInput style={styles.input} value={data[key]} onChangeText={v=>setData(old=>({...old,[key]:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad"/></View>)}</View>
+            </View>}
+            {editorTab==='Content'&&<View>
+              <View style={styles.dlabelSubTabs}>
+                {['Text','Layout'].map(tab=><Pressable key={tab} onPress={()=>setEditorPanel(tab)} style={[styles.dlabelSubTab,editorPanel===tab&&styles.dlabelSubTabActive]}><Text style={[styles.dlabelSubTabText,editorPanel===tab&&styles.dlabelSubTabTextActive]}>{tab}</Text></Pressable>)}
+              </View>
+              {editorPanel==='Text'?<View>
+                <Text style={styles.dlabelPanelTitle}>Text Style · {selectedCustom?.text||({name:'Product name',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]||'Element'}</Text>
+                <View style={styles.dlabelFontRow}><Pressable style={styles.dlabelFontSelect} onPress={cycleFont}><Text style={styles.dlabelFontText}>{selectedFontName}  ▾</Text></Pressable><Pressable style={styles.dlabelSizeButton} onPress={()=>changeFontSize(-0.1)}><Text style={styles.dlabelSizeText}>−</Text></Pressable><Text style={styles.dlabelSizeValue}>{(fontSizes[selectedElement]||1).toFixed(1)}</Text><Pressable style={styles.dlabelSizeButton} onPress={()=>changeFontSize(0.1)}><Text style={styles.dlabelSizeText}>＋</Text></Pressable></View>
+                <View style={styles.dlabelFormatRow}>
+                  <Pressable style={[styles.dlabelFormatButton,textBold&&styles.dlabelFormatActive]} onPress={()=>setTextBold(v=>!v)}><Text style={styles.dlabelFormatLabel}>B</Text></Pressable>
+                  <Pressable style={[styles.dlabelFormatButton,textItalic&&styles.dlabelFormatActive]} onPress={()=>setTextItalic(v=>!v)}><Text style={[styles.dlabelFormatLabel,{fontStyle:'italic'}]}>I</Text></Pressable>
+                  <Pressable style={[styles.dlabelFormatButton,textUnderline&&styles.dlabelFormatActive]} onPress={()=>setTextUnderline(v=>!v)}><Text style={[styles.dlabelFormatLabel,{textDecorationLine:'underline'}]}>U</Text></Pressable>
+                  {['left','center','right'].map((a,i)=><Pressable key={a} style={[styles.dlabelFormatButton,textAlign===a&&styles.dlabelFormatActive]} onPress={()=>setTextAlign(a)}><Text style={styles.dlabelFormatLabel}>{['≡','☰','≡'][i]}</Text></Pressable>)}
+                </View>
+                <Text style={styles.hint}>حدد أي عنصر على مساحة التصميم لتغيير تنسيقه وحجمه.</Text>
+              </View>:<View>
+                <Text style={styles.dlabelPanelTitle}>Layout · Position and object</Text>
+                <View style={styles.selectionActions}>
+                  <Pressable style={styles.selectionAction} onPress={duplicateSelected}><Text style={styles.selectionActionIcon}>▣</Text><Text style={styles.selectionActionText}>Duplicate</Text></Pressable>
+                  <Pressable style={styles.selectionAction} onPress={rotateSelected}><Text style={styles.selectionActionIcon}>↻</Text><Text style={styles.selectionActionText}>Rotate</Text></Pressable>
+                  <Pressable style={styles.selectionAction} onPress={toggleLockSelected}><Text style={styles.selectionActionIcon}>🔒</Text><Text style={styles.selectionActionText}>Lock</Text></Pressable>
+                  <Pressable style={styles.selectionAction} onPress={deleteSelected}><Text style={styles.selectionActionIcon}>×</Text><Text style={styles.selectionActionText}>Delete</Text></Pressable>
+                </View>
+                <View style={styles.moveControls}><Text style={styles.moveCaption}>Position</Text><Pressable style={styles.moveKey} onPress={()=>moveElement('x',-1)}><Text style={styles.moveKeyText}>←</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('y',-1)}><Text style={styles.moveKeyText}>↑</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('y',1)}><Text style={styles.moveKeyText}>↓</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('x',1)}><Text style={styles.moveKeyText}>→</Text></Pressable></View>
+              </View>}
+            </View>}
+            {editorTab==='Sequence'&&<View><Text style={styles.dlabelPanelTitle}>Sequence data</Text><Text style={styles.hint}>إعداد تسلسل تلقائي للأرقام والقيم سيتم ربطه بعناصر الملصق في المرحلة التالية.</Text><TextInput style={styles.input} placeholder="Start value" keyboardType="numeric"/><TextInput style={styles.input} placeholder="Step value" keyboardType="numeric"/></View>}
+            {editorTab==='Excel'&&<View><Text style={styles.dlabelPanelTitle}>Excel data source</Text><Text style={styles.hint}>ربط ملف Excel واستيراد صفوف البيانات غير مفعّل بعد في هذه النسخة.</Text><Pressable style={styles.secondaryButton} onPress={()=>Alert.alert('Excel','سيتم تفعيل استيراد Excel بعد إضافة منتقي الملفات وربط الصفوف بالعناصر.') }><Text style={styles.secondaryText}>Choose Excel file</Text></Pressable></View>}
+            {editorTab==='Time'&&<View><Text style={styles.dlabelPanelTitle}>Date and time fields</Text><Text style={styles.hint}>حقول التاريخ والوقت التلقائية قيد التطوير.</Text><Text style={styles.deviceAddress}>يمكن إضافة تاريخ الإنتاج والانتهاء كعناصر نصية حالياً.</Text></View>}
+          </View>
         </View>
+        <View style={styles.editorBottomBar}><Pressable style={styles.bottomTool} onPress={saveSticker}><Text style={styles.bottomToolIcon}>⇩</Text><Text style={styles.bottomToolText}>Save</Text></Pressable><Pressable style={styles.printCircle} onPress={print} disabled={busy}><Text style={styles.printCircleText}>{busy?'…':'▣'}</Text></Pressable><Pressable style={styles.bottomTool} onPress={()=>setPage('printer')}><Text style={styles.bottomToolIcon}>⚙</Text><Text style={styles.bottomToolText}>Print setup</Text></Pressable></View>
         {toolMode!==''&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>{toolMode==='barcode'?'بيانات الباركود':toolMode==='qr'?'محتوى QR Code':'اختيار رمز'}</Text>
           {toolMode==='icon'?<View style={styles.emojiGrid}>{['★','♥','✓','●','◆','■','♨','♻','🍽','⚖','℃','٪'].map(v=><Pressable key={v} style={styles.emojiButton} onPress={()=>{addCustomElement('text',v);setToolMode('');}}><Text style={styles.emojiText}>{v}</Text></Pressable>)}</View>:<><TextInput style={styles.input} value={toolValue} onChangeText={setToolValue} placeholder="اكتب المحتوى" textAlign="right"/><Pressable style={styles.secondaryButton} onPress={()=>{if(!toolValue.trim()){Alert.alert('محتوى مطلوب','اكتب المحتوى أولاً.');return;}if(toolMode==='barcode'||toolMode==='qr')addCodeElement(toolMode,toolValue);else addCustomElement('text',toolValue);setToolMode('');setToolValue('');}}><Text style={styles.secondaryText}>إضافة إلى الملصق</Text></Pressable></>}
         </View>}
@@ -573,6 +625,31 @@ const styles = StyleSheet.create({
   createMenuClose:{alignSelf:'center',width:72,height:72,borderRadius:36,backgroundColor:'#F7F7F7',alignItems:'center',justifyContent:'center',marginTop:8},
   createMenuCloseText:{fontSize:38,color:'#333',lineHeight:42},
 
+  dlabelDock:{backgroundColor:'#FFFFFF',marginTop:10,borderTopWidth:1,borderColor:'#DDE3E0'},
+  dlabelToolRail:{paddingHorizontal:10,paddingVertical:8,alignItems:'center',gap:8},
+  dlabelTool:{width:66,alignItems:'center',justifyContent:'center',paddingVertical:5},
+  dlabelToolIcon:{width:43,height:42,textAlign:'center',textAlignVertical:'center',backgroundColor:'#F2F5F4',borderRadius:10,fontSize:23,color:'#3B4B43',overflow:'hidden'},
+  dlabelToolText:{fontSize:10,color:'#58675F',marginTop:4},
+  dlabelTabs:{flexDirection:'row',justifyContent:'space-around',borderBottomWidth:1,borderColor:'#E7ECE9',backgroundColor:'#FAFBFA'},
+  dlabelTab:{paddingHorizontal:9,paddingVertical:12,borderBottomWidth:2,borderBottomColor:'transparent'},
+  dlabelTabActive:{borderBottomColor:'#168FE0'},
+  dlabelTabText:{fontSize:12,color:'#89948E'},dlabelTabTextActive:{color:'#168FE0',fontWeight:'800'},
+  dlabelPanel:{backgroundColor:'#FFFFFF',padding:13,minHeight:150},
+  dlabelPanelTitle:{fontSize:14,fontWeight:'800',color:'#34473D',marginBottom:10},
+  dlabelSubTabs:{flexDirection:'row',gap:10,marginBottom:12},
+  dlabelSubTab:{paddingHorizontal:16,paddingVertical:7,borderRadius:7,backgroundColor:'#F1F4F2'},
+  dlabelSubTabActive:{backgroundColor:'#E5F3FC'},
+  dlabelSubTabText:{fontSize:12,color:'#7B8780'},dlabelSubTabTextActive:{color:'#138BD1',fontWeight:'800'},
+  dlabelFontRow:{flexDirection:'row',alignItems:'center',gap:8,marginVertical:8},
+  dlabelFontSelect:{flex:1,backgroundColor:'#F4F6F5',borderRadius:8,padding:10},
+  dlabelFontText:{color:'#33483C',fontSize:12,fontWeight:'700'},
+  dlabelSizeButton:{width:34,height:34,borderRadius:7,backgroundColor:'#F1F4F2',alignItems:'center',justifyContent:'center'},
+  dlabelSizeText:{fontSize:20,color:'#344B3D'},dlabelSizeValue:{minWidth:32,textAlign:'center',color:'#344B3D',fontWeight:'800'},
+  dlabelFormatRow:{flexDirection:'row',gap:7,marginTop:8},
+  dlabelFormatButton:{width:38,height:36,borderRadius:7,backgroundColor:'#F3F5F4',alignItems:'center',justifyContent:'center'},
+  dlabelFormatActive:{backgroundColor:'#DDEFF9',borderWidth:1,borderColor:'#70B8E3'},
+  dlabelFormatLabel:{fontSize:16,color:'#36483E',fontWeight:'800'},
+  dlabelInlineFields:{flexDirection:'row',marginTop:8},
   editorWorkspace:{backgroundColor:'#EEF0F2',marginHorizontal:-18,marginTop:-18,paddingBottom:18,minHeight:760},
   editorTopbar:{height:62,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:10,borderBottomWidth:1,borderBottomColor:'#E5E7EB'},
   topIcon:{width:42,height:44,alignItems:'center',justifyContent:'center'},topIconText:{fontSize:25,color:'#26332D'},
