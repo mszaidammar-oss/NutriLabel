@@ -41,7 +41,10 @@ export default function App() {
   const [customElements, setCustomElements] = useState([]);
   const [lockedElements, setLockedElements] = useState({});
   const [fontFamilies, setFontFamilies] = useState({});
+  const [fontStyles, setFontStyles] = useState({});
   const [elementRotations, setElementRotations] = useState({});
+  const toggleTextStyle = (style) => setFontStyles(old => ({...old,[selectedElement]:{...(old[selectedElement]||{}),[style]:!(old[selectedElement]?.[style])}}));
+  const selectedTextStyle = fontStyles[selectedElement] || {};
   const rotateSelected = () => setElementRotations(old => ({...old,[selectedElement]:((old[selectedElement]||0)+90)%360}));
   const resizeSelected = (delta) => { if (customElements.some(x=>x.id===selectedElement && x.type==='line')) setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,length:Math.max(4,Math.min(60,(item.length||24)+delta*2))}:item)); else changeFontSize(delta*0.1); };
   const [newText, setNewText] = useState('');
@@ -143,7 +146,7 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations }, createdAt: new Date().toISOString() };
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, fontStyles, elementRotations }, createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
@@ -166,6 +169,7 @@ export default function App() {
     setCustomElements(d.customElements || []);
     setLockedElements(d.lockedElements || {});
     setFontFamilies(d.fontFamilies || {});
+    setFontStyles(d.fontStyles || {});
     setElementRotations(d.elementRotations || {});
     setSelectedElement('name');
     setSelectedFontKey('name');
@@ -193,7 +197,7 @@ export default function App() {
     setData(base); setEditingId(null); setCustomElements(extras);
     setElementPositions({...initialPositions,...Object.fromEntries(extras.map(x=>[x.id,{x:0,y:0}]))});
     setFontSizes({name:template.scale,weight:template.scale,calories:template.scale,carbs:template.scale,protein:template.scale,fat:template.scale,fiber:template.scale,...Object.fromEntries(extras.map(x=>[x.id,1]))});
-    setLockedElements({}); setFontFamilies({}); setElementRotations({}); setSelectedElement('name');
+    setLockedElements({}); setFontFamilies({}); setFontStyles({}); setElementRotations({}); setSelectedElement('name');
     setShowEditorFields(true); setFileSection('Cloud file'); setPage('editor');
   };
 
@@ -313,7 +317,7 @@ export default function App() {
     setBusy(true);
     try {
       await RNBluetoothClassic.writeToDevice(selected.address, makeTspl());
-      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations }, printedAt: new Date().toISOString() };
+      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, fontStyles, elementRotations }, printedAt: new Date().toISOString() };
       const nextHistory = [entry, ...printHistory].slice(0, 30);
       setPrintHistory(nextHistory);
       await AsyncStorage.setItem('caloriesgram_print_history', JSON.stringify(nextHistory));
@@ -374,13 +378,13 @@ export default function App() {
           <View style={styles.canvasStageInner}>
             <View style={styles.rulerSide}><Text style={styles.rulerVertical}>{'0\n10\n20\n30\n40'}</Text></View>
             <View style={[styles.sticker,styles.editorSticker,{aspectRatio:(Number(data.labelWidth)||50)/(Number(data.labelHeight)||40),padding:10*Math.min((Number(data.labelWidth)||50)/50,(Number(data.labelHeight)||40)/40)}]}>
-              <Pressable {...dragHandlers('name')} style={[styles.canvasElement,selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text numberOfLines={2} style={[styles.stickerName,{fontSize:18*fontSizes.name}]}>{data.name||'اسم المنتج'}</Text></Pressable>
+              <Pressable {...dragHandlers('name')} style={[styles.canvasElement,selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text numberOfLines={2} style={[styles.stickerName,{fontSize:18*fontSizes.name,fontWeight:fontStyles.name?.bold?'900':'400',fontStyle:fontStyles.name?.italic?'italic':'normal',textDecorationLine:fontStyles.name?.underline?'underline':'none'}]}>{data.name||'اسم المنتج'}</Text></Pressable>
               <View style={styles.rule}/>
               {[
                 ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
-              ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
+              ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key],fontWeight:fontStyles[key]?.bold?'900':'400',fontStyle:fontStyles[key]?.italic?'italic':'normal',textDecorationLine:fontStyles[key]?.underline?'underline':'none'}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key],fontWeight:fontStyles[key]?.bold?'900':'400',fontStyle:fontStyles[key]?.italic?'italic':'normal',textDecorationLine:fontStyles[key]?.underline?'underline':'none'}]}>{label}</Text></Pressable>)}
               {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPressIn={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6},{rotate:(elementRotations[item.id]||0)+'deg'}]}]}>
-                {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:'700',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
+                {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:fontStyles[item.id]?.bold?'900':'400',fontStyle:fontStyles[item.id]?.italic?'italic':'normal',textDecorationLine:fontStyles[item.id]?.underline?'underline':'none',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
               </Pressable>)}
             </View>
           </View>
@@ -395,6 +399,10 @@ export default function App() {
             <Pressable style={styles.selectionAction} onPress={duplicateSelected}><Text style={styles.selectionActionIcon}>▣</Text><Text style={styles.selectionActionText}>نسخ</Text></Pressable>
             <Pressable style={styles.selectionAction} onPress={toggleLockSelected}><Text style={styles.selectionActionIcon}>{lockedElements[selectedElement]?'🔒':'🔓'}</Text><Text style={styles.selectionActionText}>{lockedElements[selectedElement]?'فتح':'قفل'}</Text></Pressable>
             <Pressable style={styles.selectionAction} onPress={deleteSelected}><Text style={[styles.selectionActionIcon,{color:'#C44'}]}>×</Text><Text style={styles.selectionActionText}>حذف</Text></Pressable>
+          </View>
+          <View style={styles.textFormatRow}>
+            {['bold','italic','underline'].map((kind,i)=><Pressable key={kind} style={[styles.textFormatButton,selectedTextStyle[kind]&&styles.textFormatButtonActive]} onPress={()=>toggleTextStyle(kind)}><Text style={[styles.textFormatLabel,kind==='bold'&&{fontWeight:'900'},kind==='italic'&&{fontStyle:'italic'},kind==='underline'&&{textDecorationLine:'underline'}]}>{['B','I','U'][i]}</Text></Pressable>)}
+            <Text style={styles.textFormatHint}>تنسيق العنصر المحدد</Text>
           </View>
           <View style={styles.moveControls}>
             <Text style={styles.moveCaption}>تحريك دقيق</Text>
@@ -583,7 +591,7 @@ const styles = StyleSheet.create({
   canvasHint:{fontSize:11,color:'#737373',textAlign:'center',paddingVertical:10},
   selectionPanel:{backgroundColor:'#FFFFFF',marginTop:10,paddingHorizontal:12,paddingVertical:12,borderTopWidth:1,borderBottomWidth:1,borderColor:'#E5E9E7'},
   selectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:10},selectionTitle:{fontSize:12,color:'#7B8780'},selectionName:{fontSize:13,color:'#193D30',fontWeight:'900'},
-  selectionActions:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},selectionAction:{alignItems:'center',flex:1,paddingVertical:5},selectionActionIcon:{fontSize:20,color:'#3C5147',fontWeight:'800'},selectionActionText:{fontSize:9,color:'#68756E',marginTop:3},
+  selectionActions:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},textFormatRow:{flexDirection:'row',alignItems:'center',gap:10,marginTop:10,paddingTop:9,borderTopWidth:1,borderColor:'#F0F2F1'},textFormatButton:{width:42,height:36,borderRadius:8,backgroundColor:'#F1F4F2',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#E3E9E5'},textFormatButtonActive:{backgroundColor:'#E4F3EB',borderColor:'#15965B'},textFormatLabel:{fontSize:18,color:'#294638'},textFormatHint:{fontSize:10,color:'#7B8780',marginLeft:4},selectionAction:{alignItems:'center',flex:1,paddingVertical:5},selectionActionIcon:{fontSize:20,color:'#3C5147',fontWeight:'800'},selectionActionText:{fontSize:9,color:'#68756E',marginTop:3},
   moveControls:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,marginTop:10,paddingTop:9,borderTopWidth:1,borderColor:'#F0F2F1'},moveCaption:{fontSize:10,color:'#818B85',marginRight:5},moveKey:{width:31,height:29,borderRadius:7,backgroundColor:'#F0F4F1',alignItems:'center',justifyContent:'center'},moveKeyText:{fontSize:17,color:'#345244'},moveReset:{paddingHorizontal:10,paddingVertical:7,borderRadius:7,backgroundColor:'#F5F5F5'},moveResetText:{fontSize:10,color:'#65736B'},
   toolShelf:{backgroundColor:'#FFFFFF',marginTop:10,paddingHorizontal:12,paddingTop:12,paddingBottom:8},toolShelfTitle:{fontSize:13,color:'#263D32',fontWeight:'900',textAlign:'right',marginBottom:6},
   editorToolsGrid:{backgroundColor:'#FFFFFF',flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},editorTool:{width:'24%',alignItems:'center',paddingVertical:8,marginBottom:3},editorToolIcon:{width:48,height:46,textAlign:'center',textAlignVertical:'center',backgroundColor:'#F4F6F5',borderRadius:11,fontSize:25,color:'#3E4B44',overflow:'hidden'},editorToolLabel:{fontSize:10,color:'#59665F',marginTop:5},
