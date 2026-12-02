@@ -6,7 +6,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,7 +22,7 @@ jobs:
           npx --yes eas-cli@latest whoami
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      - name: Build Android APK with EAS
-        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive
+      - name: Submit Android build to EAS
+        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --no-wait
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
