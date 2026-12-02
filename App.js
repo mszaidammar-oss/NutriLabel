@@ -415,7 +415,7 @@ export default function App() {
             <Pressable style={styles.moveKey} onPress={()=>moveElement('x',1)}><Text style={styles.moveKeyText}>→</Text></Pressable>
             <Pressable style={styles.moveReset} onPress={()=>{setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}));setElementRotations(old=>({...old,[selectedElement]:0}));resetFontSize();}}><Text style={styles.moveResetText}>إعادة ضبط</Text></Pressable>
           </View>
-          {selectedCustom?.type==='text'&&<TextInput style={styles.input} value={selectedCustom.text} onChangeText={value=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:value}:item))} textAlign="right" placeholder="تعديل النص المحدد"/>}
+          {selectedCustom&&['text','table','barcode','qr'].includes(selectedCustom.type)&&<TextInput style={styles.input} value={selectedCustom.text} onChangeText={value=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:value}:item))} textAlign="right" multiline={selectedCustom.type==='table'} placeholder="تعديل محتوى العنصر المحدد"/>}
         </View>
         <View style={styles.dlabelDock}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dlabelToolRail}>
