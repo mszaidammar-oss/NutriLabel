@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "CALORIES GRAM",
-    "slug": "nutrilabel",
+    "slug": "calories-gram",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -38,6 +38,7 @@
         "projectId": "27f533df-7cf6-44d2-b26e-b854d7ed7055"
       }
     },
-    "owner": "zaid11s-team"
+    "owner": "zaid11s-team",
+    "icon": "./assets/icon.png"
   }
 }

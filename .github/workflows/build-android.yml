@@ -3,7 +3,7 @@ name: Build NutriLabel Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, calories-gram-full-editor]
 
 permissions:
   contents: read
@@ -29,8 +29,29 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Regenerate valid CALORIES GRAM launcher icon
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          from pathlib import Path
+          Path("assets").mkdir(exist_ok=True)
+          image = Image.new("RGB", (1024, 1024), (35, 150, 75))
+          draw = ImageDraw.Draw(image)
+          font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          title = ImageFont.truetype(font_path, 112)
+          subtitle = ImageFont.truetype(font_path, 92)
+          for text, font, y in [("Calories", title, 405), ("Gram", subtitle, 545)]:
+              box = draw.textbbox((0, 0), text, font=font)
+              x = (1024 - (box[2] - box[0])) // 2
+              draw.text((x, y), text, fill="white", font=font)
+          image.save("assets/icon.png", format="PNG", optimize=True)
+          PY
+
       - name: Generate Android project
-        run: npx expo prebuild --platform android --non-interactive
+        env:
+          CI: "1"
+        run: npx expo prebuild --platform android
 
       - name: Align Kotlin version for Compose
         working-directory: android
