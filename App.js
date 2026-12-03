@@ -440,47 +440,56 @@ export default function App() {
               else if(key==='shape'){addCustomElement('shape','');setEditorTab('Layout');} else if(key==='table'){addCustomElement('table','ITEM | VALUE | Food | 0');setEditorTab('Layout');}
             }}><Text style={styles.dlabelToolIcon}>{ico}</Text><Text style={styles.dlabelToolText}>{label}</Text></Pressable>)}
           </View>
+          {editorTab==='Content'&&editorPanel==='Text'&&<View style={styles.inlineTextTools}>
+            <View style={styles.inlineToolsHead}><Text style={styles.inlineToolsTitle}>{selectedCustom?.text||({name:'Product name',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]||'Text'}</Text><Text style={styles.inlineToolsHint}>أدوات العنصر المحدد</Text></View>
+            {selectedCustom&&['text','table','barcode','qr'].includes(selectedCustom.type)&&<TextInput style={styles.inlineTextInput} value={selectedCustom.text} onChangeText={value=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:value}:item))} textAlign="right" placeholder="اكتب النص"/>}
+            <View style={styles.inlineToolsRow}>
+              <Pressable style={styles.inlineFontSelect} onPress={cycleFont}><Text style={styles.inlineToolText}>{selectedFontName} ▾</Text></Pressable>
+              <Pressable style={styles.inlineToolButton} onPress={()=>changeFontSize(-0.1)}><Text style={styles.inlineToolText}>−</Text></Pressable>
+              <Text style={styles.inlineSizeValue}>{(fontSizes[selectedElement]||1).toFixed(1)}</Text>
+              <Pressable style={styles.inlineToolButton} onPress={()=>changeFontSize(0.1)}><Text style={styles.inlineToolText}>＋</Text></Pressable>
+              <Pressable style={[styles.inlineToolButton,selectedFormatting.bold&&styles.inlineToolActive]} onPress={()=>updateSelectedFormatting({bold:!selectedFormatting.bold})}><Text style={styles.inlineToolText}>B</Text></Pressable>
+              <Pressable style={[styles.inlineToolButton,selectedFormatting.italic&&styles.inlineToolActive]} onPress={()=>updateSelectedFormatting({italic:!selectedFormatting.italic})}><Text style={styles.inlineToolText}>I</Text></Pressable>
+              <Pressable style={[styles.inlineToolButton,selectedFormatting.underline&&styles.inlineToolActive]} onPress={()=>updateSelectedFormatting({underline:!selectedFormatting.underline})}><Text style={styles.inlineToolText}>U</Text></Pressable>
+            </View>
+            <View style={styles.inlineToolsRow}>
+              {['left','center','right'].map((a,i)=><Pressable key={a} style={[styles.inlineToolButton,selectedFormatting.align===a&&styles.inlineToolActive]} onPress={()=>updateSelectedFormatting({align:a})}><Text style={styles.inlineToolText}>{['≡','☰','≡'][i]}</Text></Pressable>)}
+              <Pressable style={styles.inlineToolButton} onPress={rotateSelected}><Text style={styles.inlineToolText}>↻</Text></Pressable>
+              <Pressable style={styles.inlineToolButton} onPress={duplicateSelected}><Text style={styles.inlineToolText}>▣</Text></Pressable>
+              <Pressable style={[styles.inlineToolButton,lockedElements[selectedElement]&&styles.inlineToolActive]} onPress={toggleLockSelected}><Text style={styles.inlineToolText}>🔒</Text></Pressable>
+              <Pressable style={styles.inlineToolButton} onPress={deleteSelected}><Text style={styles.inlineToolDelete}>×</Text></Pressable>
+            </View>
+            <View style={styles.inlineToolsRow}>
+              <Text style={styles.inlineToolsHint}>Position</Text>
+              <Pressable style={styles.inlineToolButton} onPress={()=>moveElement('x',-1)}><Text style={styles.inlineToolText}>←</Text></Pressable>
+              <Pressable style={styles.inlineToolButton} onPress={()=>moveElement('y',-1)}><Text style={styles.inlineToolText}>↑</Text></Pressable>
+              <Pressable style={styles.inlineToolButton} onPress={()=>moveElement('y',1)}><Text style={styles.inlineToolText}>↓</Text></Pressable>
+              <Pressable style={styles.inlineToolButton} onPress={()=>moveElement('x',1)}><Text style={styles.inlineToolText}>→</Text></Pressable>
+            </View>
+          </View>}
           <View style={styles.dlabelTabs}>
             {['Data','Content','Sequence','Excel','Time'].map(tab=><Pressable key={tab} onPress={()=>{setEditorTab(tab);setShowEditorFields(tab==='Data');}} style={[styles.dlabelTab,editorTab===tab&&styles.dlabelTabActive]}><Text style={[styles.dlabelTabText,editorTab===tab&&styles.dlabelTabTextActive]}>{tab}</Text></Pressable>)}
           </View>
-          <View style={styles.dlabelPanel}>
+          {(editorTab!=='Content'||editorPanel==='Layout')&&<View style={styles.dlabelPanel}>
             {editorTab==='Data'&&<View>
               <Text style={styles.dlabelPanelTitle}>Nutrition data</Text>
               {fields.map(([key,label,numeric])=><View key={key} style={styles.field}><Text style={styles.label}>{label}</Text><TextInput style={styles.input} value={data[key]} onChangeText={v=>setData(old=>({...old,[key]:v}))} placeholder={label} keyboardType={numeric?'decimal-pad':'default'} textAlign="right"/></View>)}
               <View style={styles.dlabelInlineFields}>{['labelWidth','labelHeight','copies'].map((key,i)=><View key={key} style={{flex:1,marginHorizontal:3}}><Text style={styles.label}>{['Width mm','Height mm','Copies'][i]}</Text><TextInput style={styles.input} value={data[key]} onChangeText={v=>setData(old=>({...old,[key]:v.replace(/[^0-9]/g,'')}))} keyboardType="number-pad"/></View>)}</View>
             </View>}
-            {editorTab==='Content'&&<View>
-              <View style={styles.dlabelSubTabs}>
-                {['Text','Layout'].map(tab=><Pressable key={tab} onPress={()=>setEditorPanel(tab)} style={[styles.dlabelSubTab,editorPanel===tab&&styles.dlabelSubTabActive]}><Text style={[styles.dlabelSubTabText,editorPanel===tab&&styles.dlabelSubTabTextActive]}>{tab}</Text></Pressable>)}
+            {editorTab==='Content'&&editorPanel==='Layout'&&<View>
+              <Text style={styles.dlabelPanelTitle}>Layout · Position and object</Text>
+              <View style={styles.selectionActions}>
+                <Pressable style={styles.selectionAction} onPress={duplicateSelected}><Text style={styles.selectionActionIcon}>▣</Text><Text style={styles.selectionActionText}>Duplicate</Text></Pressable>
+                <Pressable style={styles.selectionAction} onPress={rotateSelected}><Text style={styles.selectionActionIcon}>↻</Text><Text style={styles.selectionActionText}>Rotate</Text></Pressable>
+                <Pressable style={styles.selectionAction} onPress={toggleLockSelected}><Text style={styles.selectionActionIcon}>🔒</Text><Text style={styles.selectionActionText}>Lock</Text></Pressable>
+                <Pressable style={styles.selectionAction} onPress={deleteSelected}><Text style={styles.selectionActionIcon}>×</Text><Text style={styles.selectionActionText}>Delete</Text></Pressable>
               </View>
-              {editorPanel==='Text'?<View>
-                <Text style={styles.dlabelPanelTitle}>Text Style · {selectedCustom?.text||({name:'Product name',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]||'Element'}</Text>
-                <View style={styles.dlabelFontRow}><Pressable style={styles.dlabelFontSelect} onPress={cycleFont}><Text style={styles.dlabelFontText}>{selectedFontName}  ▾</Text></Pressable><Pressable style={styles.dlabelSizeButton} onPress={()=>changeFontSize(-0.1)}><Text style={styles.dlabelSizeText}>−</Text></Pressable><Text style={styles.dlabelSizeValue}>{(fontSizes[selectedElement]||1).toFixed(1)}</Text><Pressable style={styles.dlabelSizeButton} onPress={()=>changeFontSize(0.1)}><Text style={styles.dlabelSizeText}>＋</Text></Pressable></View>
-                <View style={styles.dlabelFormatRow}>
-                  <Pressable style={[styles.dlabelFormatButton,selectedFormatting.bold&&styles.dlabelFormatActive]} onPress={()=>updateSelectedFormatting({bold:!selectedFormatting.bold})}><Text style={styles.dlabelFormatLabel}>B</Text></Pressable>
-                  <Pressable style={[styles.dlabelFormatButton,selectedFormatting.italic&&styles.dlabelFormatActive]} onPress={()=>updateSelectedFormatting({italic:!selectedFormatting.italic})}><Text style={[styles.dlabelFormatLabel,{fontStyle:'italic'}]}>I</Text></Pressable>
-                  <Pressable style={[styles.dlabelFormatButton,selectedFormatting.underline&&styles.dlabelFormatActive]} onPress={()=>updateSelectedFormatting({underline:!selectedFormatting.underline})}><Text style={[styles.dlabelFormatLabel,{textDecorationLine:'underline'}]}>U</Text></Pressable>
-                  {['left','center','right'].map((a,i)=><Pressable key={a} style={[styles.dlabelFormatButton,selectedFormatting.align===a&&styles.dlabelFormatActive]} onPress={()=>updateSelectedFormatting({align:a})}><Text style={styles.dlabelFormatLabel}>{['≡','☰','≡'][i]}</Text></Pressable>)}
-                </View>
-                {selectedCustom&&['text','table','barcode','qr'].includes(selectedCustom.type)&&<TextInput style={styles.input} value={selectedCustom.text} onChangeText={value=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:value}:item))} textAlign="right" multiline={selectedCustom.type==='table'} placeholder="محتوى العنصر"/>}
-                <View style={styles.dlabelFormatRow}><Pressable style={styles.dlabelFormatButton} onPress={()=>resizeSelected(-1)}><Text style={styles.dlabelFormatLabel}>−</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={()=>resizeSelected(1)}><Text style={styles.dlabelFormatLabel}>＋</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={rotateSelected}><Text style={styles.dlabelFormatLabel}>↻</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={duplicateSelected}><Text style={styles.dlabelFormatLabel}>▣</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={toggleLockSelected}><Text style={styles.dlabelFormatLabel}>🔒</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={deleteSelected}><Text style={styles.dlabelFormatLabel}>×</Text></Pressable></View>
-                <View style={styles.moveControls}><Text style={styles.moveCaption}>Position</Text><Pressable style={styles.moveKey} onPress={()=>moveElement('x',-1)}><Text style={styles.moveKeyText}>←</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('y',-1)}><Text style={styles.moveKeyText}>↑</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('y',1)}><Text style={styles.moveKeyText}>↓</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('x',1)}><Text style={styles.moveKeyText}>→</Text></Pressable></View>
-                <Text style={styles.hint}>حدد عنصراً من مساحة التصميم لتعديل خصائصه.</Text>
-              </View>:<View>
-                <Text style={styles.dlabelPanelTitle}>Layout · Position and object</Text>
-                <View style={styles.selectionActions}>
-                  <Pressable style={styles.selectionAction} onPress={duplicateSelected}><Text style={styles.selectionActionIcon}>▣</Text><Text style={styles.selectionActionText}>Duplicate</Text></Pressable>
-                  <Pressable style={styles.selectionAction} onPress={rotateSelected}><Text style={styles.selectionActionIcon}>↻</Text><Text style={styles.selectionActionText}>Rotate</Text></Pressable>
-                  <Pressable style={styles.selectionAction} onPress={toggleLockSelected}><Text style={styles.selectionActionIcon}>🔒</Text><Text style={styles.selectionActionText}>Lock</Text></Pressable>
-                  <Pressable style={styles.selectionAction} onPress={deleteSelected}><Text style={styles.selectionActionIcon}>×</Text><Text style={styles.selectionActionText}>Delete</Text></Pressable>
-                </View>
-                <View style={styles.moveControls}><Text style={styles.moveCaption}>Position</Text><Pressable style={styles.moveKey} onPress={()=>moveElement('x',-1)}><Text style={styles.moveKeyText}>←</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('y',-1)}><Text style={styles.moveKeyText}>↑</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('y',1)}><Text style={styles.moveKeyText}>↓</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('x',1)}><Text style={styles.moveKeyText}>→</Text></Pressable></View>
-              </View>}
+              <View style={styles.moveControls}><Text style={styles.moveCaption}>Position</Text><Pressable style={styles.moveKey} onPress={()=>moveElement('x',-1)}><Text style={styles.moveKeyText}>←</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('y',-1)}><Text style={styles.moveKeyText}>↑</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('y',1)}><Text style={styles.moveKeyText}>↓</Text></Pressable><Pressable style={styles.moveKey} onPress={()=>moveElement('x',1)}><Text style={styles.moveKeyText}>→</Text></Pressable></View>
             </View>}
             {editorTab==='Sequence'&&<View><Text style={styles.dlabelPanelTitle}>Sequence data</Text><Text style={styles.hint}>إعداد تسلسل تلقائي للأرقام والقيم سيتم ربطه بعناصر الملصق في المرحلة التالية.</Text><TextInput style={styles.input} placeholder="Start value" keyboardType="numeric"/><TextInput style={styles.input} placeholder="Step value" keyboardType="numeric"/></View>}
             {editorTab==='Excel'&&<View><Text style={styles.dlabelPanelTitle}>Excel data source</Text><Text style={styles.hint}>ربط ملف Excel واستيراد صفوف البيانات غير مفعّل بعد في هذه النسخة.</Text><Pressable style={styles.secondaryButton} onPress={()=>Alert.alert('Excel','سيتم تفعيل استيراد Excel بعد إضافة منتقي الملفات وربط الصفوف بالعناصر.') }><Text style={styles.secondaryText}>Choose Excel file</Text></Pressable></View>}
             {editorTab==='Time'&&<View><Text style={styles.dlabelPanelTitle}>Date and time fields</Text><Text style={styles.hint}>حقول التاريخ والوقت التلقائية قيد التطوير.</Text><Text style={styles.deviceAddress}>يمكن إضافة تاريخ الإنتاج والانتهاء كعناصر نصية حالياً.</Text></View>}
-          </View>
+          </View>}
         </View>
         {toolMode!==''&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>{toolMode==='barcode'?'بيانات الباركود':toolMode==='qr'?'محتوى QR Code':'اختيار رمز'}</Text>
           {toolMode==='icon'?<View style={styles.emojiGrid}>{['★','♥','✓','●','◆','■','♨','♻','🍽','⚖','℃','٪'].map(v=><Pressable key={v} style={styles.emojiButton} onPress={()=>{addCustomElement('text',v);setToolMode('');}}><Text style={styles.emojiText}>{v}</Text></Pressable>)}</View>:<><TextInput style={styles.input} value={toolValue} onChangeText={setToolValue} placeholder="اكتب المحتوى" textAlign="right"/><Pressable style={styles.secondaryButton} onPress={()=>{if(!toolValue.trim()){Alert.alert('محتوى مطلوب','اكتب المحتوى أولاً.');return;}if(toolMode==='barcode'||toolMode==='qr')addCodeElement(toolMode,toolValue);else addCustomElement('text',toolValue);setToolMode('');setToolValue('');}}><Text style={styles.secondaryText}>إضافة إلى الملصق</Text></Pressable></>}
@@ -659,6 +668,18 @@ const styles = StyleSheet.create({
   dlabelTool:{width:'23%',alignItems:'center',justifyContent:'center',paddingVertical:7},
   dlabelToolIcon:{width:43,height:42,textAlign:'center',textAlignVertical:'center',backgroundColor:'#F2F5F4',borderRadius:10,fontSize:23,color:'#3B4B43',overflow:'hidden'},
   dlabelToolText:{fontSize:10,color:'#58675F',marginTop:4},
+  inlineTextTools:{backgroundColor:'#F9FBFA',paddingHorizontal:10,paddingVertical:7,borderTopWidth:1,borderBottomWidth:1,borderColor:'#E7ECE9',gap:5},
+  inlineToolsHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  inlineToolsTitle:{fontSize:11,color:'#34483D',fontWeight:'900',maxWidth:'70%'},
+  inlineToolsHint:{fontSize:9,color:'#89948E'},
+  inlineToolsRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-around',gap:5},
+  inlineFontSelect:{flex:1,minWidth:65,height:32,backgroundColor:'#EEF2F0',borderRadius:7,alignItems:'center',justifyContent:'center'},
+  inlineToolButton:{width:34,height:32,backgroundColor:'#EEF2F0',borderRadius:7,alignItems:'center',justifyContent:'center'},
+  inlineToolActive:{backgroundColor:'#DDEFF9',borderWidth:1,borderColor:'#70B8E3'},
+  inlineToolText:{fontSize:14,color:'#34483D',fontWeight:'800'},
+  inlineToolDelete:{fontSize:20,color:'#C34444',fontWeight:'900'},
+  inlineSizeValue:{minWidth:28,textAlign:'center',fontSize:11,color:'#168FE0',fontWeight:'900'},
+  inlineTextInput:{height:36,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E1E8E4',borderRadius:7,paddingHorizontal:9,color:'#263D33',fontSize:12},
   dlabelTabs:{flexDirection:'row',justifyContent:'space-around',borderBottomWidth:1,borderColor:'#E7ECE9',backgroundColor:'#FAFBFA'},
   dlabelTab:{paddingHorizontal:9,paddingVertical:12,borderBottomWidth:2,borderBottomColor:'transparent'},
   dlabelTabActive:{borderBottomColor:'#168FE0'},
