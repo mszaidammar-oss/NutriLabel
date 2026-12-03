@@ -39,6 +39,9 @@
       }
     },
     "owner": "zaid11s-team",
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "cli": {
+      "appVersionSource": "local"
+    }
   }
 }
