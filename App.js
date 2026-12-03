@@ -596,7 +596,8 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  filesPage:{backgroundColor:'#FFFFFF',marginHorizontal:-18,marginTop:-18,minHeight:780,paddingHorizontal:22,paddingBottom:90},
+  filesPage:{backgroundColor:'#FFFFFF',marginHorizontal:-18,marginTop:-18,minHeight:780,paddingHorizontal:16,paddingBottom:90},
+  
 
   templateCard:{minHeight:124,flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E8EEE9',borderRadius:14,padding:10,marginBottom:10},
   templateThumb:{width:88,height:102,backgroundColor:'#F1F4F2',borderRadius:9,alignItems:'center',justifyContent:'center',marginRight:12,padding:7},
@@ -704,7 +705,8 @@ const styles = StyleSheet.create({
   headerTagText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
   brand: { color: '#FFFFFF', fontSize: 30, fontWeight: '800', textAlign: 'center' },
   subtitle: { color: '#C9DED5', textAlign: 'center', marginTop: 7, fontSize: 14 },
-  section: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16, marginBottom: 16, elevation: 2 },
+  section: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 15, marginBottom: 12, elevation: 0,borderWidth:1,borderColor:'#E7ECE9' },
+  
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { color: '#173D33', fontSize: 18, fontWeight: '800' },
   muted: { color: '#84928B', fontSize: 12 },
@@ -770,19 +772,26 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   printText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900' },
   footer: { color: '#98A49D', textAlign: 'center', marginTop: 18, fontSize: 11 },
-  welcomeCard: { backgroundColor: '#087A43', borderRadius: 24, padding: 22, marginBottom: 14, overflow: 'hidden' },
-  welcomeEyebrow: { color: '#C9F0D8', textAlign: 'right', fontSize: 13, fontWeight: '700' },
-  welcomeTitle: { color: '#FFFFFF', textAlign: 'right', fontSize: 27, fontWeight: '900', marginTop: 5 },
-  welcomeCopy: { color: '#E0F4E7', textAlign: 'right', fontSize: 13, marginTop: 8, lineHeight: 21 },
-  heroButton: { alignSelf: 'flex-end', backgroundColor: '#FFFFFF', borderRadius: 13, paddingHorizontal: 18, paddingVertical: 12, marginTop: 18 },
-  heroButtonText: { color: '#087A43', fontWeight: '900', fontSize: 14 },
+  welcomeCard: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 20, marginBottom: 12, overflow: 'hidden',borderWidth:1,borderColor:'#E5E9E7' },
+  
+  welcomeEyebrow: { color: '#87938C', textAlign: 'right', fontSize: 12, fontWeight: '700' },
+  
+  welcomeTitle: { color: '#24372D', textAlign: 'right', fontSize: 25, fontWeight: '900', marginTop: 5 },
+  
+  welcomeCopy: { color: '#78857E', textAlign: 'right', fontSize: 13, marginTop: 8, lineHeight: 21 },
+  
+  heroButton: { alignSelf: 'flex-end', backgroundColor: '#168FE0', borderRadius: 9, paddingHorizontal: 18, paddingVertical: 12, marginTop: 18 },
+  
+  heroButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 14 },
+  
   statsRow: { flexDirection: 'row', gap: 9, marginBottom: 20 },
   statCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 14, alignItems: 'center', elevation: 1 },
   statNumber: { color: '#087A43', fontSize: 23, fontWeight: '900' },
   statLabel: { color: '#78877F', fontSize: 10, marginTop: 4, fontWeight: '700' },
   homeSectionTitle: { color: '#173D33', fontSize: 17, fontWeight: '900', textAlign: 'right', marginBottom: 10, marginTop: 4 },
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 },
-  quickCard: { width: '48%', backgroundColor: '#FFFFFF', borderRadius: 17, padding: 15, minHeight: 112, elevation: 1 },
+  quickCard: { width: '48%', backgroundColor: '#FFFFFF', borderRadius: 12, padding: 15, minHeight: 112, elevation: 0,borderWidth:1,borderColor:'#E7ECE9' },
+  
   quickIcon: { color: '#0B8A4A', fontSize: 25, textAlign: 'right', fontWeight: '900' },
   quickTitle: { color: '#193D30', fontWeight: '900', textAlign: 'right', marginTop: 9, fontSize: 14 },
   quickSub: { color: '#89958E', textAlign: 'right', fontSize: 11, marginTop: 4 },
@@ -793,7 +802,8 @@ const styles = StyleSheet.create({
   recentMarkText: { color: '#087A43', fontWeight: '900' },
   recentInfo: { flex: 1, marginHorizontal: 12 },
   recentArrow: { color: '#0B8A4A', fontSize: 26, fontWeight: '900' },
-  bottomNav: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 18, paddingVertical: 10, marginTop: 14, elevation: 4, justifyContent: 'space-around' },
+  bottomNav: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 0, paddingVertical: 10, marginTop: 8, elevation: 0, justifyContent: 'space-around',borderTopWidth:1,borderColor:'#E7ECE9' },
+  
   navItem: { flex: 1, alignItems: 'center', paddingVertical: 4 },
   navIcon: { color: '#8A9990', fontSize: 21, fontWeight: '800' },
   navLabel: { color: '#8A9990', fontSize: 10, marginTop: 3, fontWeight: '700' },
