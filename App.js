@@ -208,6 +208,29 @@ export default function App() {
     setShowEditorFields(true); setFileSection('Cloud file'); setPage('editor');
   };
 
+  const startBlankSticker = () => {
+    setData({ ...initial, name: '', weight: '', calories: '', carbs: '', protein: '', fat: '', fiber: '', labelWidth: '50', labelHeight: '40' });
+    setBlankMode(true); setEditingId(null); setCustomElements([]); setElementPositions(initialPositions);
+    setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setLockedElements({});
+    setFontFamilies({}); setElementRotations({}); setElementFormatting({}); setSelectedElement('name');
+    setSelectedFontKey('name'); setEditorTab('Content'); setEditorPanel('Text'); setToolMode(''); setToolValue('');
+    setShowEmojiPicker(false); setShowEditorFields(false); setPage('editor');
+  };
+
+  const startNutritionSticker = () => {
+    setData({ ...initial }); setBlankMode(false); setEditingId(null); setCustomElements([]);
+    setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});
+    setLockedElements({}); setFontFamilies({}); setElementRotations({}); setElementFormatting({});
+    setSelectedElement('name'); setSelectedFontKey('name'); setEditorTab('Content'); setEditorPanel('Text');
+    setToolMode(''); setToolValue(''); setShowEmojiPicker(false); setShowEditorFields(false); setPage('editor');
+  };
+
+  const chooseStickerType = () => Alert.alert('إنشاء ملصق جديد', 'اختر طريقة التصميم التي تريدها:', [
+    { text: 'ستيكر فارغ · تصميم حر', onPress: startBlankSticker },
+    { text: 'ملصق غذائي جاهز', onPress: startNutritionSticker },
+    { text: 'إلغاء', style: 'cancel' }
+  ]);
+
   const ready = useMemo(() => data.name.trim().length > 0, [data.name]);
 
   const scanPaired = async () => {
@@ -354,7 +377,7 @@ export default function App() {
         <View style={styles.welcomeCard}>
           <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
           <Text style={styles.welcomeCopy}>صمّم ملصقاتك الغذائية، رتّبها واطبعها بسهولة.</Text>
-          <Pressable style={styles.heroButton} onPress={() => { setData(initial); setEditingId(null); setCustomElements([]); setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setLockedElements({}); setFontFamilies({}); setPage('editor'); }}><Text style={styles.heroButtonText}>＋ إنشاء ملصق جديد</Text></Pressable>
+          <Pressable style={styles.heroButton} onPress={chooseStickerType}><Text style={styles.heroButtonText}>＋ إنشاء ملصق جديد</Text></Pressable>
         </View>
         <View style={styles.statsRow}>
           <View style={styles.statCard}><Text style={styles.statNumber}>{saved.length}</Text><Text style={styles.statLabel}>تصميم محفوظ</Text></View>
@@ -362,7 +385,7 @@ export default function App() {
         </View>
         <Text style={styles.homeSectionTitle}>الوصول السريع</Text>
         <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCard} onPress={() => setPage('editor')}><Text style={styles.quickIcon}>✎</Text><Text style={styles.quickTitle}>محرر الملصقات</Text><Text style={styles.quickSub}>تصميم ومعاينة</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={chooseStickerType}><Text style={styles.quickIcon}>✎</Text><Text style={styles.quickTitle}>محرر الملصقات</Text><Text style={styles.quickSub}>تصميم حر أو غذائي</Text></Pressable>
           <Pressable style={styles.quickCard} onPress={() => setPage('library')}><Text style={styles.quickIcon}>▤</Text><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>كل الستيكرات المحفوظة</Text></Pressable>
           <Pressable style={styles.quickCard} onPress={() => setPage('printer')}><Text style={styles.quickIcon}>▣</Text><Text style={styles.quickTitle}>الطباعة</Text><Text style={styles.quickSub}>{connected ? 'الطابعة متصلة' : 'إعدادات Bluetooth'}</Text></Pressable>
           <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><Text style={styles.quickIcon}>⌘</Text><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
@@ -373,7 +396,7 @@ export default function App() {
       {page === 'tools' && <View style={styles.section}>
         <Text style={styles.sectionTitle}>مركز الأدوات</Text>
         <Text style={styles.hint}>اختصارات لإدارة عملك اليومي. أدوات QR والباركود واستيراد Excel ستكون ضمن مراحل التطوير التالية.</Text>
-        <Pressable style={styles.toolRow} onPress={() => setPage('editor')}><Text style={styles.toolIcon}>✎</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إنشاء ملصق</Text><Text style={styles.deviceAddress}>إدخال القيم ومعاينة التصميم</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
+        <Pressable style={styles.toolRow} onPress={chooseStickerType}><Text style={styles.toolIcon}>✎</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إنشاء ملصق</Text><Text style={styles.deviceAddress}>تصميم حر فارغ أو ملصق غذائي</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
         <Pressable style={styles.toolRow} onPress={() => setPage('library')}><Text style={styles.toolIcon}>▤</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>الستيكرات المحفوظة</Text><Text style={styles.deviceAddress}>فتح التصاميم وتعديلها</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
         <Pressable style={styles.toolRow} onPress={() => setPage('printer')}><Text style={styles.toolIcon}>▣</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إعدادات الطابعة</Text><Text style={styles.deviceAddress}>Bluetooth وTSPL والطباعة</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
       </View>}
@@ -478,7 +501,7 @@ export default function App() {
           <Pressable onPress={()=>Alert.alert('More','إعدادات الملفات')}><Text style={styles.filesMore}>⋮</Text></Pressable>
         </View>
         {fileSection==='Templates' ? <View style={{paddingTop:12}}>
-          <Pressable style={[styles.templateCard,{backgroundColor:'#EAF7EF'}]} onPress={()=>{setData(initial);setBlankMode(true);setEditingId(null);setCustomElements([]);setElementPositions(initialPositions);setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});setLockedElements({});setFontFamilies({});setElementRotations({});setElementFormatting({});setSelectedElement('name');setEditorTab('Content');setEditorPanel('Text');setShowEditorFields(false);setPage('editor');}}><View style={styles.templateCardInfo}><Text style={styles.templateCardName}>ستيكر فارغ</Text><Text style={styles.templateCardSub}>ابدأ من مساحة بيضاء وحرك النصوص بإصبعك</Text><Text style={styles.templateCardBadge}>تصميم حر · 50 × 40 mm</Text></View><Text style={{fontSize:25,color:'#078447'}}>＋</Text></Pressable>
+          <Pressable style={[styles.templateCard,{backgroundColor:'#EAF7EF'}]} onPress={startBlankSticker}><View style={styles.templateCardInfo}><Text style={styles.templateCardName}>ستيكر فارغ</Text><Text style={styles.templateCardSub}>ابدأ من مساحة بيضاء وحرك النصوص بإصبعك</Text><Text style={styles.templateCardBadge}>تصميم حر · 50 × 40 mm</Text></View><Text style={{fontSize:25,color:'#078447'}}>＋</Text></Pressable>
           <Text style={{fontSize:18,fontWeight:'800',color:'#173D33',textAlign:'right',marginBottom:12}}>قوالب جاهزة للتعديل</Text>
           {builtInTemplates.filter(t=>(t.name+' '+t.subtitle).toLowerCase().includes(fileSearch.toLowerCase())).map(template=><Pressable key={template.id} style={styles.templateCard} onPress={()=>useTemplate(template)}>
             <View style={styles.templateThumb}><View style={styles.templatePaper}><Text style={styles.templatePaperTitle}>{template.layout==='minimal'?'PRODUCT':template.layout==='kitchen'?'MEAL PREP':'NUTRITION FACTS'}</Text><View style={styles.templatePaperRule}/>{['WEIGHT','CALORIES','PROTEIN','CARB','FAT','FIBER'].slice(0,template.layout==='compact'?4:6).map(k=><Text key={k} style={styles.templatePaperLine}>{k}  ─────</Text>)}{template.layout==='product'&&<Text style={styles.templatePaperCode}>▥ ▥ ▥</Text>}</View></View>
