@@ -97,46 +97,27 @@ export default function App() {
 
   const dragStart = useRef(null);
   const dragHandlers = (key) => ({
-    // Capture the touch on the sticker item before the parent ScrollView can steal it.
-    onStartShouldSetResponderCapture: () => !lockedElements[key],
-    onMoveShouldSetResponderCapture: () => !lockedElements[key],
-    onStartShouldSetResponder: () => !lockedElements[key],
-    onMoveShouldSetResponder: () => !lockedElements[key],
-    onResponderGrant: (event) => {
+    onTouchStart: (event) => {
+      if (lockedElements[key]) return;
+      const touch = event.nativeEvent.touches?.[0] || event.nativeEvent.changedTouches?.[0] || event.nativeEvent;
       setSelectedElement(key);
       setSelectedFontKey(key);
-      setIsDragging(false);
-      dragStart.current = {
-        key,
-        x: event.nativeEvent.pageX,
-        y: event.nativeEvent.pageY,
-        origin: { ...(elementPositions[key] || { x: 0, y: 0 }) },
-        moved: false
-      };
+      dragStart.current = { key, x: touch.pageX, y: touch.pageY, origin: { ...(elementPositions[key] || { x: 0, y: 0 }) } };
     },
-    onResponderMove: (event) => {
+    onTouchMove: (event) => {
       const start = dragStart.current;
       if (!start || start.key !== key || lockedElements[key]) return;
-      const dx = (event.nativeEvent.pageX - start.x) / 6;
-      const dy = (event.nativeEvent.pageY - start.y) / 6;
-      if (Math.abs(dx) + Math.abs(dy) > 0.35) {
-        start.moved = true;
-        setIsDragging(true);
-      }
-      if (!start.moved) return;
-      // The parent ScrollView is disabled during a drag, so the finger
-      // controls the selected object directly instead of scrolling the page.
-      setElementPositions(old => ({
-        ...old,
-        [key]: {
-          x: Math.max(-45, Math.min(45, start.origin.x + dx)),
-          y: Math.max(-32, Math.min(32, start.origin.y + dy))
-        }
-      }));
+      const touch = event.nativeEvent.touches?.[0] || event.nativeEvent.changedTouches?.[0] || event.nativeEvent;
+      const dx = (touch.pageX - start.x) / 6;
+      const dy = (touch.pageY - start.y) / 6;
+      if (Math.abs(dx) + Math.abs(dy) < 0.2) return;
+      setElementPositions(old => ({ ...old, [key]: {
+        x: Math.max(-45, Math.min(45, start.origin.x + dx)),
+        y: Math.max(-32, Math.min(32, start.origin.y + dy))
+      }}));
     },
-    onResponderRelease: () => { dragStart.current = null; setIsDragging(false); },
-    onResponderTerminate: () => { dragStart.current = null; setIsDragging(false); },
-    onResponderTerminationRequest: () => false
+    onTouchEnd: () => { dragStart.current = null; },
+    onTouchCancel: () => { dragStart.current = null; }
   });
   const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))}));
   const resetFontSize = () => setFontSizes(old => ({...old,[selectedElement]:1}));
@@ -379,7 +360,7 @@ export default function App() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={!isDragging}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={page !== "editor"}>
       {page === 'home' && <View>
         <View style={styles.welcomeCard}>
           <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
