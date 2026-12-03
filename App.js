@@ -102,6 +102,7 @@ export default function App() {
       const touch = event.nativeEvent.touches?.[0] || event.nativeEvent.changedTouches?.[0] || event.nativeEvent;
       setSelectedElement(key);
       setSelectedFontKey(key);
+      setIsDragging(true);
       dragStart.current = { key, x: touch.pageX, y: touch.pageY, origin: { ...(elementPositions[key] || { x: 0, y: 0 }) } };
     },
     onTouchMove: (event) => {
@@ -116,8 +117,8 @@ export default function App() {
         y: Math.max(-32, Math.min(32, start.origin.y + dy))
       }}));
     },
-    onTouchEnd: () => { dragStart.current = null; },
-    onTouchCancel: () => { dragStart.current = null; }
+    onTouchEnd: () => { dragStart.current = null; setIsDragging(false); },
+    onTouchCancel: () => { dragStart.current = null; setIsDragging(false); }
   });
   const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))}));
   const resetFontSize = () => setFontSizes(old => ({...old,[selectedElement]:1}));
@@ -360,7 +361,7 @@ export default function App() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={page !== "editor"}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={page !== "editor" || !isDragging}>
       {page === 'home' && <View>
         <View style={styles.welcomeCard}>
           <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
