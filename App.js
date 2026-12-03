@@ -42,6 +42,8 @@ export default function App() {
   const [showEditorFields, setShowEditorFields] = useState(false);
   const [editorTab, setEditorTab] = useState('Content');
   const [editorPanel, setEditorPanel] = useState('Text');
+  const [canvasZoom, setCanvasZoom] = useState(1);
+  const [showZoomControls, setShowZoomControls] = useState(false);
   const [elementFormatting, setElementFormatting] = useState({});
   const selectedFormatting = elementFormatting[selectedElement] || {align:'center',bold:true,italic:false,underline:false};
   const updateSelectedFormatting = (patch) => setElementFormatting(old => ({...old,[selectedElement]:{align:'center',bold:true,italic:false,underline:false,...(old[selectedElement]||{}),...patch}}));
@@ -397,11 +399,12 @@ export default function App() {
           <Pressable style={styles.topIcon} onPress={()=>setPage('printer')}><Text style={styles.topIconText}>⋮</Text></Pressable>
         </View>
         <View style={styles.editorWorkspaceHead}><Text style={styles.workspaceCaption}>{blankMode?'ستيكر فارغ · صمّم بحرية':'مساحة التصميم'}</Text><Text style={styles.workspaceHelp}>اضغط على العنصر واسحبه بإصبعك لتحريكه</Text></View>
+        {showZoomControls&&<View style={styles.zoomControlRow}><Text style={styles.zoomCaption}>تكبير مساحة العمل</Text><Pressable style={styles.zoomButton} onPress={()=>setCanvasZoom(v=>Math.max(0.65,Number((v-0.1).toFixed(1))))}><Text style={styles.zoomButtonText}>−</Text></Pressable><Text style={styles.zoomValue}>{Math.round(canvasZoom*100)}%</Text><Pressable style={styles.zoomButton} onPress={()=>setCanvasZoom(v=>Math.min(1.6,Number((v+0.1).toFixed(1))))}><Text style={styles.zoomButtonText}>＋</Text></Pressable><Pressable style={styles.zoomReset} onPress={()=>setCanvasZoom(1)}><Text style={styles.zoomResetText}>إعادة</Text></Pressable></View>}
         <View style={styles.canvasStage}>
           <View style={styles.canvasRulerTop}><Text style={styles.rulerText}>0　　　10　　　20　　　30　　　40　　　50 mm</Text></View>
           <View style={styles.canvasStageInner}>
             <View style={styles.rulerSide}><Text style={styles.rulerVertical}>{'0\n10\n20\n30\n40'}</Text></View>
-            <View style={[styles.sticker,styles.editorSticker,{aspectRatio:(Number(data.labelWidth)||50)/(Number(data.labelHeight)||40),padding:10*Math.min((Number(data.labelWidth)||50)/50,(Number(data.labelHeight)||40)/40)}]}>
+            <View style={[styles.sticker,styles.editorSticker,{aspectRatio:(Number(data.labelWidth)||50)/(Number(data.labelHeight)||40),padding:10*Math.min((Number(data.labelWidth)||50)/50,(Number(data.labelHeight)||40)/40),transform:[{scale:canvasZoom}]}]}>
               {!blankMode && <>
               <Pressable {...dragHandlers('name')} style={[styles.canvasElement,selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text numberOfLines={2} style={[styles.stickerName,{fontSize:18*fontSizes.name,textAlign:(elementFormatting.name?.align||'center'),fontWeight:elementFormatting.name?.bold===false?'500':'900',fontStyle:elementFormatting.name?.italic?'italic':'normal',textDecorationLine:elementFormatting.name?.underline?'underline':'none'}]}>{data.name||'اسم المنتج'}</Text></Pressable>
               <View style={styles.rule}/>
@@ -418,7 +421,7 @@ export default function App() {
         <View style={styles.dlabelDock}>
           <View style={styles.dlabelMainRail}>
             <Pressable style={styles.dlabelMainAction} onPress={()=>{setEditorTab('Content');setEditorPanel('Text');}}><Text style={styles.dlabelMainIcon}>▦</Text><Text style={styles.dlabelMainLabel}>Module</Text></Pressable>
-            <Pressable style={styles.dlabelMainAction} onPress={()=>setEditorTab('Content')}><Text style={styles.dlabelMainIcon}>⌕</Text><Text style={styles.dlabelMainLabel}>Zoom</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={()=>setShowZoomControls(v=>!v)}><Text style={styles.dlabelMainIcon}>⌕</Text><Text style={styles.dlabelMainLabel}>Zoom</Text></Pressable>
             <Pressable style={styles.dlabelMainAction} onPress={toggleLockSelected}><Text style={styles.dlabelMainIcon}>♙</Text><Text style={styles.dlabelMainLabel}>Locking</Text></Pressable>
             <Pressable style={styles.dlabelMainAction} onPress={rotateSelected}><Text style={styles.dlabelMainIcon}>↻</Text><Text style={styles.dlabelMainLabel}>Rotation</Text></Pressable>
             <Pressable style={styles.dlabelMainAction} onPress={duplicateSelected}><Text style={styles.dlabelMainIcon}>▣</Text><Text style={styles.dlabelMainLabel}>Copy</Text></Pressable>
@@ -587,7 +590,7 @@ export default function App() {
       <Text style={styles.footer}>CALORIES GRAM • إصدار أندرويد</Text>
       </>}
       {page !== 'editor' && <View style={styles.bottomNav}>
-        {[['home','⌂','Home'],['library','▤','Files'],['printer','♙','My']].map(([key,icon,label])=><Pressable key={key} style={styles.navItem} onPress={()=>setPage(key)}>
+        {[['home','⌂','Home'],['library','▤','Files'],['printer','▣','Printer']].map(([key,icon,label])=><Pressable key={key} style={styles.navItem} onPress={()=>setPage(key)}>
           <Text style={[styles.navIcon,page===key&&styles.navActive]}>{icon}</Text><Text style={[styles.navLabel,page===key&&styles.navActive]}>{label}</Text>
         </Pressable>)}
       </View>}
@@ -677,6 +680,8 @@ const styles = StyleSheet.create({
   dlabelFormatLabel:{fontSize:16,color:'#36483E',fontWeight:'800'},
   dlabelInlineFields:{flexDirection:'row',marginTop:8},
   editorWorkspace:{backgroundColor:'#EEF0F2',marginHorizontal:-18,marginTop:-18,paddingBottom:0,minHeight:760},
+  zoomControlRow:{minHeight:48,marginHorizontal:12,marginBottom:8,paddingHorizontal:10,backgroundColor:'#FFFFFF',borderRadius:10,borderWidth:1,borderColor:'#E2E7E5',flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  zoomCaption:{fontSize:11,color:'#66736C',fontWeight:'700'},zoomButton:{width:34,height:32,borderRadius:8,backgroundColor:'#F0F4F2',alignItems:'center',justifyContent:'center'},zoomButtonText:{fontSize:20,color:'#344B3D',fontWeight:'800'},zoomValue:{minWidth:42,textAlign:'center',fontSize:12,color:'#168FE0',fontWeight:'900'},zoomReset:{paddingHorizontal:10,paddingVertical:7,borderRadius:7,backgroundColor:'#EAF4FB'},zoomResetText:{fontSize:10,color:'#168FE0',fontWeight:'800'},
   editorTopbar:{height:62,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:10,borderBottomWidth:1,borderBottomColor:'#E5E7EB'},
   topIcon:{width:42,height:44,alignItems:'center',justifyContent:'center'},topIconText:{fontSize:25,color:'#26332D'},
   editorTitle:{fontSize:18,color:'#202722',fontWeight:'800'},editorSubtitle:{fontSize:11,color:'#7D8781',marginTop:2},
