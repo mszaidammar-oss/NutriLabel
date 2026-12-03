@@ -36,6 +36,7 @@ export default function App() {
   const [selectedFontKey, setSelectedFontKey] = useState('name');
   const [selectedElement, setSelectedElement] = useState('name');
   const [elementPositions, setElementPositions] = useState(initialPositions);
+  const [isDragging, setIsDragging] = useState(false);
   const moveElement = (axis, amount) => setElementPositions(old => ({...old,[selectedElement]:{...old[selectedElement],[axis]:Math.max(-12,Math.min(12,(old[selectedElement]?.[axis] || 0)+amount))}}));
   const [fontSizes, setFontSizes] = useState({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});
   const [showEditorFields, setShowEditorFields] = useState(false);
@@ -96,14 +97,12 @@ export default function App() {
 
   const dragStart = useRef(null);
   const dragHandlers = (key) => ({
-    // Capture the touch before the outer ScrollView can steal the gesture.
-    onStartShouldSetResponderCapture: () => true,
-    onMoveShouldSetResponderCapture: () => true,
     onStartShouldSetResponder: () => true,
     onMoveShouldSetResponder: () => true,
     onResponderGrant: (event) => {
       setSelectedElement(key);
       setSelectedFontKey(key);
+      setIsDragging(false);
       dragStart.current = {
         key,
         x: event.nativeEvent.pageX,
@@ -117,18 +116,23 @@ export default function App() {
       if (!start || start.key !== key || lockedElements[key]) return;
       const dx = (event.nativeEvent.pageX - start.x) / 6;
       const dy = (event.nativeEvent.pageY - start.y) / 6;
-      if (Math.abs(dx) + Math.abs(dy) > 0.8) start.moved = true;
+      if (Math.abs(dx) + Math.abs(dy) > 0.35) {
+        start.moved = true;
+        setIsDragging(true);
+      }
       if (!start.moved) return;
+      // The parent ScrollView is disabled during a drag, so the finger
+      // controls the selected object directly instead of scrolling the page.
       setElementPositions(old => ({
         ...old,
         [key]: {
-          x: Math.max(-24, Math.min(24, start.origin.x + dx)),
-          y: Math.max(-18, Math.min(18, start.origin.y + dy))
+          x: Math.max(-45, Math.min(45, start.origin.x + dx)),
+          y: Math.max(-32, Math.min(32, start.origin.y + dy))
         }
       }));
     },
-    onResponderRelease: () => { dragStart.current = null; },
-    onResponderTerminate: () => { dragStart.current = null; },
+    onResponderRelease: () => { dragStart.current = null; setIsDragging(false); },
+    onResponderTerminate: () => { dragStart.current = null; setIsDragging(false); },
     onResponderTerminationRequest: () => false
   });
   const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))}));
@@ -372,7 +376,7 @@ export default function App() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={!isDragging}>
       {page === 'home' && <View>
         <View style={styles.welcomeCard}>
           <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
