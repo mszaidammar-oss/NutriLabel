@@ -476,7 +476,7 @@ export default function App() {
             </View>
           </View>}
           <View style={styles.dlabelTabs}>
-            {['Data','Content','Sequence','Excel','Time'].map(tab=><Pressable key={tab} onPress={()=>{setEditorTab(tab);setShowEditorFields(tab==='Data');}} style={[styles.dlabelTab,editorTab===tab&&styles.dlabelTabActive]}><Text style={[styles.dlabelTabText,editorTab===tab&&styles.dlabelTabTextActive]}>{tab}</Text></Pressable>)}
+            {['بيانات','محتوى','ترتيب','Excel','الوقت'].map(tab=><Pressable key={tab} onPress={()=>{setEditorTab(tab);setShowEditorFields(tab==='Data');}} style={[styles.dlabelTab,editorTab===tab&&styles.dlabelTabActive]}><Text style={[styles.dlabelTabText,editorTab===tab&&styles.dlabelTabTextActive]}>{tab}</Text></Pressable>)}
           </View>
           {(editorTab!=='Content'||editorPanel==='Layout')&&<View style={styles.dlabelPanel}>
             {editorTab==='Data'&&<View>
@@ -512,11 +512,11 @@ export default function App() {
       {page === 'library' && <View style={styles.filesPage}>
         <View style={styles.libraryHeading}><View><Text style={styles.libraryTitle}>مكتبتي</Text><Text style={styles.librarySubtitle}>تصاميمك المحفوظة والقوالب الجاهزة</Text></View><View style={styles.libraryCount}><Text style={styles.libraryCountNumber}>{saved.length}</Text><Text style={styles.libraryCountLabel}>ستيكر</Text></View></View>
         <View style={styles.filesTabs}>
-          {['Cloud file','Templates','Share'].map(tab=><Pressable key={tab} onPress={()=>setFileSection(tab)} style={styles.filesTab}><Text style={[styles.filesTabText,fileSection===tab&&styles.filesTabActive]}>{tab}</Text>{fileSection===tab&&<View style={styles.filesTabUnderline}/>}</Pressable>)}
+          {['ملفاتي','القوالب','مشاركة'].map(tab=><Pressable key={tab} onPress={()=>setFileSection(tab)} style={styles.filesTab}><Text style={[styles.filesTabText,fileSection===tab&&styles.filesTabActive]}>{tab}</Text>{fileSection===tab&&<View style={styles.filesTabUnderline}/>}</Pressable>)}
         </View>
-        <View style={styles.filesSearch}><Text style={styles.filesSearchIcon}>⌕</Text><TextInput value={fileSearch} onChangeText={setFileSearch} placeholder="Search file name" placeholderTextColor="#999" style={styles.filesSearchInput}/><Text style={styles.filesSearchFilter}>☷</Text></View>
+        <View style={styles.filesSearch}><Text style={styles.filesSearchIcon}>⌕</Text><TextInput value={fileSearch} onChangeText={setFileSearch} placeholder="ابحث عن اسم الملصق" placeholderTextColor="#999" style={styles.filesSearchInput}/><Text style={styles.filesSearchFilter}>☷</Text></View>
         <View style={styles.filesCategories}>
-          {['Label','Data','Image','Shading'].map(tab=><Pressable key={tab} onPress={()=>setFileCategory(tab)}><Text style={[styles.filesCategory,fileCategory===tab&&styles.filesCategoryActive]}>{tab}</Text></Pressable>)}
+          {['ملصقات','بيانات','صور','تظليل'].map(tab=><Pressable key={tab} onPress={()=>setFileCategory(tab)}><Text style={[styles.filesCategory,fileCategory===tab&&styles.filesCategoryActive]}>{tab}</Text></Pressable>)}
           <Pressable onPress={()=>Alert.alert('More','إعدادات الملفات')}><Text style={styles.filesMore}>⋮</Text></Pressable>
         </View>
         {fileSection==='Templates' ? <View style={{paddingTop:12}}>
@@ -529,7 +529,7 @@ export default function App() {
           <Text style={styles.hint}>اختر قالباً لفتحه في المحرر، ثم عدّل النصوص والعناصر واحفظه ضمن تصاميمك.</Text>
         </View> : fileSection==='Cloud file' && fileCategory==='Label' ? (saved.filter(item=>((item.name||'')+' '+(item.data?.name||'')+' '+(item.data?.calories||'')+' '+(item.data?.protein||'')).toLowerCase().includes(fileSearch.toLowerCase())).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).map(item=><View key={item.id} style={styles.libraryStickerCard}>
           <Pressable style={styles.cloudThumb} onPress={()=>openSticker(item)}>
-            <Text numberOfLines={1} style={styles.cloudThumbName}>{item.name||'Label'}</Text>
+            <Text numberOfLines={1} style={styles.cloudThumbName}>{item.name||'ملصق'}</Text>
             <View style={styles.cloudThumbTable}><Text style={styles.cloudThumbText}>WEIGHT  {item.data?.weight||'—'}</Text><Text style={styles.cloudThumbText}>CAL  {item.data?.calories||'—'}</Text><Text style={styles.cloudThumbText}>PRO  {item.data?.protein||'—'}</Text><Text style={styles.cloudThumbText}>CARB  {item.data?.carbs||'—'}</Text>{item.data?.customElements?.slice(0,1).map(el=><Text key={el.id} numberOfLines={1} style={styles.cloudThumbText}>{el.text||' '}</Text>)}</View>
           </Pressable>
           <Pressable style={styles.cloudFileInfo} onPress={()=>openSticker(item)}>
@@ -545,7 +545,7 @@ export default function App() {
             <Pressable style={[styles.createMenuCard,{backgroundColor:'#F5F0FF'}]} onPress={()=>{setShowCreateMenu(false);setFileSection('Templates');}}><Text style={styles.createMenuIcon}>▤</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>Label template</Text><Text style={styles.createMenuSub}>Find the right template to quickly create labels</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
             <Pressable style={[styles.createMenuCard,{backgroundColor:'#EFF9FC'}]} onPress={()=>{setShowCreateMenu(false);Alert.alert('Scan code','ميزة مسح الباركود تحتاج تفعيل الكاميرا.');}}><Text style={styles.createMenuIcon}>▣</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>Scan code new</Text><Text style={styles.createMenuSub}>Scan label packaging barcodes to quickly create labels of the same size</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
             <Pressable style={[styles.createMenuCard,{backgroundColor:'#FCF8ED'}]} onPress={()=>{setShowCreateMenu(false);Alert.alert('AI','استيراد تصميم من صورة');}}><Text style={styles.createMenuIcon}>▧</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>AI NEW  VIP</Text><Text style={styles.createMenuSub}>Recognize label images and quickly create labels</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
-            <Pressable style={[styles.createMenuCard,styles.createMenuPrimary]} onPress={()=>{setShowCreateMenu(false);setData(initial);setBlankMode(true);setEditingId(null);setCustomElements([]);setElementPositions(initialPositions);setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});setLockedElements({});setFontFamilies({});setElementRotations({});setElementFormatting({});setSelectedElement('name');setEditorTab('Content');setEditorPanel('Text');setShowEditorFields(false);setPage('editor');}}><Text style={styles.createMenuIcon}>＋</Text><View style={styles.createMenuCopy}><Text style={[styles.createMenuTitle,{color:'#FFFFFF'}]}>Create a blank label</Text><Text style={[styles.createMenuSub,{color:'#E7F5FF'}]}>Customize label size and create blank labels</Text></View><Text style={{color:'#FFFFFF',fontSize:26}}>›</Text></Pressable>
+            <Pressable style={[styles.createMenuCard,styles.createMenuPrimary]} onPress={()=>{setShowCreateMenu(false);setData(initial);setBlankMode(true);setEditingId(null);setCustomElements([]);setElementPositions(initialPositions);setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});setLockedElements({});setFontFamilies({});setElementRotations({});setElementFormatting({});setSelectedElement('name');setEditorTab('Content');setEditorPanel('Text');setShowEditorFields(false);setPage('editor');}}><Text style={styles.createMenuIcon}>＋</Text><View style={styles.createMenuCopy}><Text style={[styles.createMenuTitle,{color:'#FFFFFF'}]} >إنشاء ملصق فارغ</Text><Text style={[styles.createMenuSub,{color:'#E7F5FF'}]}>Customize label size and create blank labels</Text></View><Text style={{color:'#FFFFFF',fontSize:26}}>›</Text></Pressable>
             <Pressable style={styles.createMenuClose} onPress={()=>setShowCreateMenu(false)}><Text style={styles.createMenuCloseText}>×</Text></Pressable>
           </View>
         </View>}
@@ -608,7 +608,7 @@ export default function App() {
       <Text style={styles.footer}>CALORIES GRAM • إصدار أندرويد</Text>
       </>}
       {page !== 'editor' && <View style={styles.bottomNav}>
-        {[['home','home-outline','Home'],['library','albums-outline','Files'],['printer','print-outline','Printer']].map(([key,icon,label])=><Pressable key={key} style={styles.navItem} onPress={()=>setPage(key)}>
+        {[['home','home-outline','الرئيسية'],['library','albums-outline','مكتبتي'],['printer','print-outline','الطابعة']].map(([key,icon,label])=><Pressable key={key} style={styles.navItem} onPress={()=>setPage(key)}>
           <Ionicons name={icon} size={22} color={page===key?'#087A43':'#8A9990'} /><Text style={[styles.navLabel,page===key&&styles.navActive]}>{label}</Text>
         </Pressable>)}
       </View>}
@@ -1018,5 +1018,84 @@ const styles = StyleSheet.create({
   dlabelToolRail:{paddingHorizontal:10,paddingVertical:10,flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:3,backgroundColor:'#FBFCFB'},
   dlabelTool:{width:'24%',alignItems:'center',justifyContent:'center',paddingVertical:9,marginBottom:3},
   dlabelToolIcon:{width:44,height:42,alignItems:'center',justifyContent:'center',backgroundColor:'#EDF5EF',borderRadius:13,overflow:'hidden'},
+
+
+  /* CALORIES GRAM modern visual system */
+  screen:{flex:1,backgroundColor:'#F2F6F3'},
+  content:{padding:16,paddingBottom:34},
+  section:{backgroundColor:'#FFFFFF',borderRadius:20,padding:17,marginBottom:14,borderWidth:1,borderColor:'#E5EDE7',elevation:2},
+  sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:15},
+  sectionTitle:{color:'#123D2B',fontSize:17,fontWeight:'900'},
+  field:{marginTop:11},
+  label:{color:'#50665A',fontSize:12,fontWeight:'800',marginBottom:7,textAlign:'right'},
+  input:{backgroundColor:'#F6F9F6',borderWidth:1,borderColor:'#E1EAE3',borderRadius:13,paddingHorizontal:14,paddingVertical:12,color:'#173D2D',fontSize:14},
+  secondaryButton:{backgroundColor:'#EDF7F0',borderWidth:1,borderColor:'#D7EADD',borderRadius:13,padding:13,alignItems:'center',marginBottom:9},
+  secondaryText:{color:'#087A43',fontSize:13,fontWeight:'900'},
+  device:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#F8FBF8',borderRadius:13,paddingHorizontal:13,paddingVertical:14,marginTop:8,borderWidth:1,borderColor:'#E8EFE9'},
+  savedItem:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#F8FBF8',borderRadius:13,paddingHorizontal:13,paddingVertical:12,marginTop:8,borderWidth:1,borderColor:'#E8EFE9'},
+  printButton:{backgroundColor:'#087A43',borderRadius:16,padding:17,alignItems:'center',marginTop:4,elevation:3},
+  bottomNav:{flexDirection:'row',backgroundColor:'#FFFFFF',borderRadius:20,paddingVertical:10,marginTop:12,elevation:5,justifyContent:'space-around',borderWidth:1,borderColor:'#E5EDE7'},
+  navItem:{flex:1,alignItems:'center',paddingVertical:5},
+  navLabel:{color:'#87968C',fontSize:10,marginTop:4,fontWeight:'800'},
+  filesPage:{backgroundColor:'#F4F8F5',marginHorizontal:-16,marginTop:-16,minHeight:780,paddingHorizontal:16,paddingBottom:100},
+  libraryHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:22,paddingBottom:15},
+  libraryTitle:{fontSize:25,fontWeight:'900',color:'#123D2B',textAlign:'right'},
+  librarySubtitle:{fontSize:12,color:'#819187',marginTop:5,textAlign:'right'},
+  libraryCount:{minWidth:62,height:58,borderRadius:17,backgroundColor:'#E5F3E9',alignItems:'center',justifyContent:'center',paddingHorizontal:10},
+  libraryCountNumber:{fontSize:20,fontWeight:'900',color:'#087A43'},
+  libraryCountLabel:{fontSize:10,color:'#668276',fontWeight:'700'},
+  filesTabs:{height:56,flexDirection:'row',alignItems:'center',gap:25,borderBottomWidth:1,borderColor:'#E6EEE8'},
+  filesTab:{height:56,justifyContent:'center',position:'relative'},
+  filesTabText:{fontSize:13,color:'#829188',fontWeight:'700'},
+  filesTabActive:{color:'#087A43',fontWeight:'900'},
+  filesSearch:{height:48,backgroundColor:'#FFFFFF',borderRadius:15,flexDirection:'row',alignItems:'center',paddingHorizontal:14,marginTop:15,marginBottom:14,borderWidth:1,borderColor:'#E5EDE7'},
+  filesSearchInput:{flex:1,fontSize:13,color:'#244333',textAlign:'right'},
+  filesCategories:{height:46,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#E5EDE7'},
+  filesCategory:{fontSize:12,color:'#8B9990',fontWeight:'700'},
+  filesCategoryActive:{color:'#087A43',fontWeight:'900'},
+  libraryStickerCard:{minHeight:122,flexDirection:'row',alignItems:'center',padding:10,marginTop:10,backgroundColor:'#FFFFFF',borderRadius:17,borderWidth:1,borderColor:'#E7EEE8'},
+  cloudThumb:{width:84,height:98,backgroundColor:'#F0F5F1',borderRadius:12,padding:7,justifyContent:'center',marginRight:12},
+  cloudFileInfo:{flex:1,justifyContent:'center'},
+  cloudFileName:{fontSize:14,color:'#1D3C2C',fontWeight:'900',marginBottom:7},
+  cloudFileMeta:{fontSize:11,color:'#829188'},
+  filesEmpty:{padding:35,alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:20,marginTop:18,borderWidth:1,borderColor:'#E6EEE8'},
+  filesFab:{position:'absolute',right:22,bottom:105,width:58,height:58,borderRadius:19,backgroundColor:'#087A43',alignItems:'center',justifyContent:'center',elevation:7},
+  editorWorkspace:{flex:1,backgroundColor:'#F0F5F1',marginHorizontal:-16,marginTop:-16,paddingBottom:0,minHeight:760},
+  editorTopbar:{height:66,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:12,borderBottomWidth:1,borderColor:'#E5EDE7'},
+  topIcon:{width:44,height:46,alignItems:'center',justifyContent:'center',backgroundColor:'#F3F8F4',borderRadius:14},
+  editorTitle:{fontSize:17,color:'#153D2B',fontWeight:'900'},
+  editorSubtitle:{fontSize:10,color:'#829188',marginTop:3},
+  editorWorkspaceHead:{paddingHorizontal:16,paddingVertical:12,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
+  workspaceCaption:{fontSize:13,color:'#173D2D',fontWeight:'900'},
+  workspaceHelp:{fontSize:9,color:'#829188'},
+  canvasStage:{backgroundColor:'#FFFFFF',marginHorizontal:12,borderRadius:20,paddingBottom:10,minHeight:230,borderWidth:1,borderColor:'#E1EAE3',elevation:2},
+  canvasRulerTop:{height:28,justifyContent:'center',paddingLeft:12,borderBottomWidth:1,borderColor:'#EEF2EF'},
+  canvasStageInner:{flexDirection:'row',alignItems:'center',padding:12,minHeight:300},
+  editorSticker:{flex:1,alignSelf:'center',minHeight:220,backgroundColor:'#FFFFFF',elevation:4,borderColor:'#D5E1D8',borderWidth:1,borderRadius:8,overflow:'hidden'},
+  dlabelDock:{backgroundColor:'#FFFFFF',marginTop:12,borderTopLeftRadius:22,borderTopRightRadius:22,borderWidth:1,borderColor:'#E4ECE6',flex:1,overflow:'hidden'},
+  dlabelMainRail:{height:64,backgroundColor:'#F9FCF9',borderTopWidth:0,borderBottomWidth:1,borderColor:'#E8EFE9',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:4},
+  dlabelMainAction:{flex:1,alignItems:'center',justifyContent:'center',paddingVertical:7},
+  dlabelMainLabel:{fontSize:9,color:'#52695B',marginTop:4,fontWeight:'800'},
+  dlabelToolRail:{paddingHorizontal:10,paddingVertical:12,flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-around',gap:7},
+  dlabelTool:{width:'23%',alignItems:'center',justifyContent:'center',paddingVertical:9,backgroundColor:'#F8FBF8',borderRadius:13,borderWidth:1,borderColor:'#ECF2ED'},
+  dlabelToolIcon:{width:42,height:39,textAlign:'center',textAlignVertical:'center',backgroundColor:'#EAF4EC',borderRadius:12,fontSize:22,color:'#087A43',overflow:'hidden'},
+  dlabelToolText:{fontSize:10,color:'#385545',marginTop:5,fontWeight:'800'},
+  inlineTextTools:{backgroundColor:'#F7FAF7',paddingHorizontal:12,paddingVertical:11,borderTopWidth:1,borderBottomWidth:1,borderColor:'#E7EEE8',gap:8},
+  inlineToolsTitle:{fontSize:12,color:'#1E4934',fontWeight:'900',maxWidth:'70%'},
+  inlineToolButton:{width:36,height:35,backgroundColor:'#EAF2EC',borderRadius:10,alignItems:'center',justifyContent:'center'},
+  inlineToolActive:{backgroundColor:'#D7EEDF',borderWidth:1,borderColor:'#8EC9A0'},
+  inlineToolText:{fontSize:14,color:'#244B35',fontWeight:'900'},
+  inlineToolDelete:{fontSize:20,color:'#C34444',fontWeight:'900'},
+  inlineSizeValue:{minWidth:30,textAlign:'center',fontSize:11,color:'#087A43',fontWeight:'900'},
+  inlineTextInput:{height:42,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DFE9E1',borderRadius:12,paddingHorizontal:12,color:'#203E2D',fontSize:13},
+  dlabelTabs:{flexDirection:'row',justifyContent:'space-around',borderBottomWidth:1,borderColor:'#E6EEE8',backgroundColor:'#F8FBF8'},
+  dlabelTab:{paddingHorizontal:9,paddingVertical:13,borderBottomWidth:2,borderBottomColor:'transparent'},
+  dlabelTabActive:{borderBottomColor:'#087A43'},
+  dlabelTabText:{fontSize:11,color:'#8A9990',fontWeight:'700'},
+  dlabelTabTextActive:{color:'#087A43',fontWeight:'900'},
+  dlabelPanel:{backgroundColor:'#FFFFFF',padding:14,minHeight:130,maxHeight:220},
+  dlabelPanelTitle:{fontSize:14,fontWeight:'900',color:'#1D4933',marginBottom:12},
+  editorBottomBar:{backgroundColor:'#FFFFFF',marginTop:0,paddingVertical:10,paddingHorizontal:20,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,borderColor:'#E6EEE8'},
+  printCircle:{width:56,height:56,borderRadius:18,backgroundColor:'#087A43',alignItems:'center',justifyContent:'center',elevation:3},
 
 });
