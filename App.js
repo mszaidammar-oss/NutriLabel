@@ -97,8 +97,11 @@ export default function App() {
 
   const dragStart = useRef(null);
   const dragHandlers = (key) => ({
-    onStartShouldSetResponder: () => true,
-    onMoveShouldSetResponder: () => true,
+    // Capture the touch on the sticker item before the parent ScrollView can steal it.
+    onStartShouldSetResponderCapture: () => !lockedElements[key],
+    onMoveShouldSetResponderCapture: () => !lockedElements[key],
+    onStartShouldSetResponder: () => !lockedElements[key],
+    onMoveShouldSetResponder: () => !lockedElements[key],
     onResponderGrant: (event) => {
       setSelectedElement(key);
       setSelectedFontKey(key);
