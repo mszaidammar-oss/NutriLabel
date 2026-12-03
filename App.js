@@ -395,7 +395,6 @@ export default function App() {
         <View style={styles.editorTopbar}>
           <Pressable style={styles.topIcon} onPress={()=>setPage('home')}><Text style={styles.topIconText}>‹</Text></Pressable>
           <View style={{flex:1,alignItems:'center'}}><Text style={styles.editorTitle}>تحرير الملصق</Text><Text style={styles.editorSubtitle}>{data.labelWidth||50} × {data.labelHeight||40} mm</Text></View>
-          <Pressable style={styles.topIcon} onPress={saveSticker}><Text style={styles.topIconText}>⇩</Text></Pressable>
           <Pressable style={styles.topIcon} onPress={()=>setPage('printer')}><Text style={styles.topIconText}>⋮</Text></Pressable>
         </View>
         <View style={styles.editorWorkspaceHead}><Text style={styles.workspaceCaption}>{blankMode?'ستيكر فارغ · صمّم بحرية':'مساحة التصميم'}</Text><Text style={styles.workspaceHelp}>اضغط على العنصر واسحبه بإصبعك لتحريكه</Text></View>
@@ -502,6 +501,7 @@ export default function App() {
         <View style={styles.editorBottomBar}><Pressable style={styles.bottomTool} onPress={saveSticker}><Text style={styles.bottomToolIcon}>⇩</Text><Text style={styles.bottomToolText}>حفظ التصميم</Text></Pressable><Pressable style={styles.printCircle} onPress={print} disabled={busy}><Text style={styles.printCircleText}>{busy?'…':'▣'}</Text></Pressable><Pressable style={styles.bottomTool} onPress={()=>setPage('printer')}><Text style={styles.bottomToolIcon}>⚙</Text><Text style={styles.bottomToolText}>إعدادات الطباعة</Text></Pressable></View>
       </View>}
       {page === 'library' && <View style={styles.filesPage}>
+        <View style={styles.libraryHeading}><View><Text style={styles.libraryTitle}>مكتبتي</Text><Text style={styles.librarySubtitle}>تصاميمك المحفوظة والقوالب الجاهزة</Text></View><View style={styles.libraryCount}><Text style={styles.libraryCountNumber}>{saved.length}</Text><Text style={styles.libraryCountLabel}>ستيكر</Text></View></View>
         <View style={styles.filesTabs}>
           {['Cloud file','Templates','Share'].map(tab=><Pressable key={tab} onPress={()=>setFileSection(tab)} style={styles.filesTab}><Text style={[styles.filesTabText,fileSection===tab&&styles.filesTabActive]}>{tab}</Text>{fileSection===tab&&<View style={styles.filesTabUnderline}/>}</Pressable>)}
         </View>
@@ -518,17 +518,17 @@ export default function App() {
             <View style={styles.templateCardInfo}><Text style={styles.templateCardName}>{template.name}</Text><Text style={styles.templateCardSub}>{template.subtitle}</Text><Text style={styles.templateCardBadge}>{template.badge}</Text></View><Text style={{fontSize:25,color:'#078447'}}>›</Text>
           </Pressable>)}
           <Text style={styles.hint}>اختر قالباً لفتحه في المحرر، ثم عدّل النصوص والعناصر واحفظه ضمن تصاميمك.</Text>
-        </View> : fileSection==='Cloud file' && fileCategory==='Label' ? (saved.filter(item=>(item.name||'').toLowerCase().includes(fileSearch.toLowerCase())).map(item=><View key={item.id} style={styles.cloudFileRow}>
+        </View> : fileSection==='Cloud file' && fileCategory==='Label' ? (saved.filter(item=>((item.name||'')+' '+(item.data?.name||'')+' '+(item.data?.calories||'')+' '+(item.data?.protein||'')).toLowerCase().includes(fileSearch.toLowerCase())).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).map(item=><View key={item.id} style={styles.libraryStickerCard}>
           <Pressable style={styles.cloudThumb} onPress={()=>openSticker(item)}>
             <Text numberOfLines={1} style={styles.cloudThumbName}>{item.name||'Label'}</Text>
-            <View style={styles.cloudThumbTable}><Text style={styles.cloudThumbText}>calories  {item.data?.calories||'0'}</Text><Text style={styles.cloudThumbText}>protein   {item.data?.protein||'0'}</Text><Text style={styles.cloudThumbText}>carbs     {item.data?.carbs||'0'}</Text><Text style={styles.cloudThumbText}>fat       {item.data?.fat||'0'}</Text><Text style={styles.cloudThumbText}>fibers    {item.data?.fiber||'0'}</Text></View>
+            <View style={styles.cloudThumbTable}><Text style={styles.cloudThumbText}>WEIGHT  {item.data?.weight||'—'}</Text><Text style={styles.cloudThumbText}>CAL  {item.data?.calories||'—'}</Text><Text style={styles.cloudThumbText}>PRO  {item.data?.protein||'—'}</Text><Text style={styles.cloudThumbText}>CARB  {item.data?.carbs||'—'}</Text>{item.data?.customElements?.slice(0,1).map(el=><Text key={el.id} numberOfLines={1} style={styles.cloudThumbText}>{el.text||' '}</Text>)}</View>
           </Pressable>
           <Pressable style={styles.cloudFileInfo} onPress={()=>openSticker(item)}>
             <Text numberOfLines={1} style={styles.cloudFileName}>{item.name||'Untitled'}</Text>
-            <Text style={styles.cloudFileMeta}>{item.data?.labelWidth||50}mmX{item.data?.labelHeight||40}mm   {item.createdAt?new Date(item.createdAt).toISOString().slice(0,10):''}</Text>
+            <Text style={styles.cloudFileMeta}>{item.data?.labelWidth||50} × {item.data?.labelHeight||40} mm · {item.data?.blankMode?'تصميم حر':'ملصق غذائي'}</Text><Text style={styles.libraryStickerDate}>{item.createdAt?new Date(item.createdAt).toISOString().slice(0,10):'تصميم محفوظ'}</Text><Text style={styles.libraryEditHint}>اضغط لفتح التصميم وتعديله</Text>
           </Pressable>
           <Pressable style={styles.cloudFileMore} onPress={()=>Alert.alert(item.name||'Label','إدارة الستيكر',[{text:'فتح',onPress:()=>openSticker(item)},{text:'حذف',style:'destructive',onPress:()=>deleteSticker(item.id)},{text:'إلغاء',style:'cancel'}])}><Text style={styles.cloudFileMoreText}>⋮</Text></Pressable>
-        </View>)) : <View style={styles.filesEmpty}><Text style={styles.filesEmptyText}>{fileSection==='Templates'?'Templates':fileSection==='Share'?'Shared files':fileCategory+' files'}</Text></View>}
+        </View>)) : <View style={styles.filesEmpty}><Text style={styles.filesEmptyIcon}>{fileSection==='Share'?'⇧':'▤'}</Text><Text style={styles.filesEmptyText}>{fileSection==='Share'?'لا توجد ملفات مشتركة حالياً':fileCategory==='Label'?'ما حفظت أي ستيكر لحد الآن':'لا توجد ملفات ضمن هذا القسم'}</Text><Text style={styles.libraryEmptyHint}>{fileSection==='Cloud file'&&fileCategory==='Label'?'احفظ تصميمك من المحرر وسيظهر هنا تلقائياً':'يمكنك إنشاء تصميم جديد أو اختيار قالب جاهز'}</Text>{fileSection==='Cloud file'&&fileCategory==='Label'&&<Pressable style={styles.libraryEmptyButton} onPress={startBlankSticker}><Text style={styles.libraryEmptyButtonText}>＋ إنشاء ستيكر فارغ</Text></Pressable>}</View>}
         <Pressable style={styles.filesFab} onPress={()=>setShowCreateMenu(true)}><Text style={styles.filesFabText}>＋</Text></Pressable>
         {showCreateMenu&&<View style={styles.createMenuOverlay}>
           <Pressable style={styles.createMenuBackdrop} onPress={()=>setShowCreateMenu(false)}/>
@@ -609,6 +609,19 @@ export default function App() {
 
 const styles = StyleSheet.create({
   filesPage:{backgroundColor:'#FFFFFF',marginHorizontal:-18,marginTop:-18,minHeight:780,paddingHorizontal:16,paddingBottom:90},
+  libraryHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:17,paddingBottom:9},
+  libraryTitle:{fontSize:23,fontWeight:'900',color:'#203C30',textAlign:'right'},
+  librarySubtitle:{fontSize:11,color:'#89958E',marginTop:3,textAlign:'right'},
+  libraryCount:{minWidth:55,height:48,borderRadius:12,backgroundColor:'#EEF7F1',alignItems:'center',justifyContent:'center',paddingHorizontal:8},
+  libraryCountNumber:{fontSize:17,fontWeight:'900',color:'#087A43'},
+  libraryCountLabel:{fontSize:9,color:'#668276'},
+  libraryStickerCard:{minHeight:126,flexDirection:'row',alignItems:'center',paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#EEF2EF'},
+  libraryStickerDate:{fontSize:10,color:'#A0AAA4',marginTop:5},
+  libraryEditHint:{fontSize:10,color:'#0789E8',marginTop:4,fontWeight:'700'},
+  filesEmptyIcon:{fontSize:34,color:'#A7B7AE',marginBottom:10},
+  libraryEmptyHint:{fontSize:11,color:'#9AA59E',textAlign:'center',marginTop:7,lineHeight:18},
+  libraryEmptyButton:{marginTop:16,backgroundColor:'#087A43',borderRadius:9,paddingHorizontal:16,paddingVertical:10},
+  libraryEmptyButtonText:{color:'#FFFFFF',fontWeight:'800',fontSize:12},
   
 
   templateCard:{minHeight:124,flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E8EEE9',borderRadius:14,padding:10,marginBottom:10},
