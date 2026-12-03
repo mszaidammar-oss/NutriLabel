@@ -322,14 +322,14 @@ export default function App() {
       Alert.alert('الطابعة غير متصلة', 'اتصل بالطابعة من قسم البلوتوث أولاً.');
       return;
     }
-    if (!ready) {
+    if (!blankMode && !ready) {
       Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج قبل الطباعة.');
       return;
     }
     setBusy(true);
     try {
       await RNBluetoothClassic.writeToDevice(selected.address, makeTspl());
-      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations, elementFormatting }, printedAt: new Date().toISOString() };
+      const entry = { id: String(Date.now()), name: data.name.trim() || (blankMode ? 'ستيكر فارغ' : ''), data: { ...data, blankMode, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations, elementFormatting }, printedAt: new Date().toISOString() };
       const nextHistory = [entry, ...printHistory].slice(0, 30);
       setPrintHistory(nextHistory);
       await AsyncStorage.setItem('caloriesgram_print_history', JSON.stringify(nextHistory));
