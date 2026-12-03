@@ -40,10 +40,9 @@ export default function App() {
   const [showEditorFields, setShowEditorFields] = useState(false);
   const [editorTab, setEditorTab] = useState('Content');
   const [editorPanel, setEditorPanel] = useState('Text');
-  const [textAlign, setTextAlign] = useState('center');
-  const [textBold, setTextBold] = useState(true);
-  const [textItalic, setTextItalic] = useState(false);
-  const [textUnderline, setTextUnderline] = useState(false);
+  const [elementFormatting, setElementFormatting] = useState({});
+  const selectedFormatting = elementFormatting[selectedElement] || {align:'center',bold:true,italic:false,underline:false};
+  const updateSelectedFormatting = (patch) => setElementFormatting(old => ({...old,[selectedElement]:{align:'center',bold:true,italic:false,underline:false,...(old[selectedElement]||{}),...patch}}));
   const [customElements, setCustomElements] = useState([]);
   const [lockedElements, setLockedElements] = useState({});
   const [fontFamilies, setFontFamilies] = useState({});
@@ -151,7 +150,7 @@ export default function App() {
 
   const saveSticker = async () => {
     if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations }, createdAt: new Date().toISOString() };
+    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations, elementFormatting }, createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
@@ -175,6 +174,7 @@ export default function App() {
     setLockedElements(d.lockedElements || {});
     setFontFamilies(d.fontFamilies || {});
     setElementRotations(d.elementRotations || {});
+    setElementFormatting(d.elementFormatting || {});
     setSelectedElement('name');
     setSelectedFontKey('name');
     setEditingId(item.id);
@@ -201,7 +201,7 @@ export default function App() {
     setData(base); setEditingId(null); setCustomElements(extras);
     setElementPositions({...initialPositions,...Object.fromEntries(extras.map(x=>[x.id,{x:0,y:0}]))});
     setFontSizes({name:template.scale,weight:template.scale,calories:template.scale,carbs:template.scale,protein:template.scale,fat:template.scale,fiber:template.scale,...Object.fromEntries(extras.map(x=>[x.id,1]))});
-    setLockedElements({}); setFontFamilies({}); setElementRotations({}); setSelectedElement('name');
+    setLockedElements({}); setFontFamilies({}); setElementRotations({}); setElementFormatting({}); setSelectedElement('name');
     setShowEditorFields(true); setFileSection('Cloud file'); setPage('editor');
   };
 
@@ -324,7 +324,7 @@ export default function App() {
     setBusy(true);
     try {
       await RNBluetoothClassic.writeToDevice(selected.address, makeTspl());
-      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations }, printedAt: new Date().toISOString() };
+      const entry = { id: String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations, elementFormatting }, printedAt: new Date().toISOString() };
       const nextHistory = [entry, ...printHistory].slice(0, 30);
       setPrintHistory(nextHistory);
       await AsyncStorage.setItem('caloriesgram_print_history', JSON.stringify(nextHistory));
@@ -385,13 +385,13 @@ export default function App() {
           <View style={styles.canvasStageInner}>
             <View style={styles.rulerSide}><Text style={styles.rulerVertical}>{'0\n10\n20\n30\n40'}</Text></View>
             <View style={[styles.sticker,styles.editorSticker,{aspectRatio:(Number(data.labelWidth)||50)/(Number(data.labelHeight)||40),padding:10*Math.min((Number(data.labelWidth)||50)/50,(Number(data.labelHeight)||40)/40)}]}>
-              <Pressable {...dragHandlers('name')} style={[styles.canvasElement,selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text numberOfLines={2} style={[styles.stickerName,{fontSize:18*fontSizes.name}]}>{data.name||'اسم المنتج'}</Text></Pressable>
+              <Pressable {...dragHandlers('name')} style={[styles.canvasElement,selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text numberOfLines={2} style={[styles.stickerName,{fontSize:18*fontSizes.name,textAlign:(elementFormatting.name?.align||'center'),fontWeight:elementFormatting.name?.bold===false?'500':'900',fontStyle:elementFormatting.name?.italic?'italic':'normal',textDecorationLine:elementFormatting.name?.underline?'underline':'none'}]}>{data.name||'اسم المنتج'}</Text></Pressable>
               <View style={styles.rule}/>
               {[
                 ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
-              ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6},{rotate:(elementRotations[key]||0)+'deg'}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
+              ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6},{rotate:(elementRotations[key]||0)+'deg'}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key],fontWeight:elementFormatting[key]?.bold===false?'400':'700',fontStyle:elementFormatting[key]?.italic?'italic':'normal',textDecorationLine:elementFormatting[key]?.underline?'underline':'none',textAlign:elementFormatting[key]?.align||'left'}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key],fontWeight:elementFormatting[key]?.bold===false?'500':'700',fontStyle:elementFormatting[key]?.italic?'italic':'normal',textDecorationLine:elementFormatting[key]?.underline?'underline':'none',textAlign:elementFormatting[key]?.align||'right'}]}>{label}</Text></Pressable>)}
               {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPressIn={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6},{rotate:(elementRotations[item.id]||0)+'deg'}]}]}>
-                {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='shape'?<View style={{width:item.length*3,height:Math.max(18,item.length*2),borderWidth:2,borderColor:'#111'}}/>:item.type==='table'?<View style={{borderWidth:1,borderColor:'#111',padding:3}}>{String(item.text||'').split('\\n').map((line,i)=><Text key={i} style={{fontSize:9,color:'#111',borderBottomWidth:i===0?1:0,borderColor:'#111'}}>{line}</Text>)}</View>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:'700',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
+                {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='shape'?<View style={{width:item.length*3,height:Math.max(18,item.length*2),borderWidth:2,borderColor:'#111'}}/>:item.type==='table'?<View style={{borderWidth:1,borderColor:'#111',padding:3}}>{String(item.text||'').split('\\n').map((line,i)=><Text key={i} style={{fontSize:9,color:'#111',borderBottomWidth:i===0?1:0,borderColor:'#111'}}>{line}</Text>)}</View>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:elementFormatting[item.id]?.bold===false?'400':'700',fontStyle:elementFormatting[item.id]?.italic?'italic':'normal',textDecorationLine:elementFormatting[item.id]?.underline?'underline':'none',textAlign:elementFormatting[item.id]?.align||'left',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
               </Pressable>)}
             </View>
           </View>
@@ -426,10 +426,10 @@ export default function App() {
                 <Text style={styles.dlabelPanelTitle}>Text Style · {selectedCustom?.text||({name:'Product name',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]||'Element'}</Text>
                 <View style={styles.dlabelFontRow}><Pressable style={styles.dlabelFontSelect} onPress={cycleFont}><Text style={styles.dlabelFontText}>{selectedFontName}  ▾</Text></Pressable><Pressable style={styles.dlabelSizeButton} onPress={()=>changeFontSize(-0.1)}><Text style={styles.dlabelSizeText}>−</Text></Pressable><Text style={styles.dlabelSizeValue}>{(fontSizes[selectedElement]||1).toFixed(1)}</Text><Pressable style={styles.dlabelSizeButton} onPress={()=>changeFontSize(0.1)}><Text style={styles.dlabelSizeText}>＋</Text></Pressable></View>
                 <View style={styles.dlabelFormatRow}>
-                  <Pressable style={[styles.dlabelFormatButton,textBold&&styles.dlabelFormatActive]} onPress={()=>setTextBold(v=>!v)}><Text style={styles.dlabelFormatLabel}>B</Text></Pressable>
-                  <Pressable style={[styles.dlabelFormatButton,textItalic&&styles.dlabelFormatActive]} onPress={()=>setTextItalic(v=>!v)}><Text style={[styles.dlabelFormatLabel,{fontStyle:'italic'}]}>I</Text></Pressable>
-                  <Pressable style={[styles.dlabelFormatButton,textUnderline&&styles.dlabelFormatActive]} onPress={()=>setTextUnderline(v=>!v)}><Text style={[styles.dlabelFormatLabel,{textDecorationLine:'underline'}]}>U</Text></Pressable>
-                  {['left','center','right'].map((a,i)=><Pressable key={a} style={[styles.dlabelFormatButton,textAlign===a&&styles.dlabelFormatActive]} onPress={()=>setTextAlign(a)}><Text style={styles.dlabelFormatLabel}>{['≡','☰','≡'][i]}</Text></Pressable>)}
+                  <Pressable style={[styles.dlabelFormatButton,selectedFormatting.bold&&styles.dlabelFormatActive]} onPress={()=>updateSelectedFormatting({bold:!selectedFormatting.bold})}><Text style={styles.dlabelFormatLabel}>B</Text></Pressable>
+                  <Pressable style={[styles.dlabelFormatButton,selectedFormatting.italic&&styles.dlabelFormatActive]} onPress={()=>updateSelectedFormatting({italic:!selectedFormatting.italic})}><Text style={[styles.dlabelFormatLabel,{fontStyle:'italic'}]}>I</Text></Pressable>
+                  <Pressable style={[styles.dlabelFormatButton,selectedFormatting.underline&&styles.dlabelFormatActive]} onPress={()=>updateSelectedFormatting({underline:!selectedFormatting.underline})}><Text style={[styles.dlabelFormatLabel,{textDecorationLine:'underline'}]}>U</Text></Pressable>
+                  {['left','center','right'].map((a,i)=><Pressable key={a} style={[styles.dlabelFormatButton,selectedFormatting.align===a&&styles.dlabelFormatActive]} onPress={()=>updateSelectedFormatting({align:a})}><Text style={styles.dlabelFormatLabel}>{['≡','☰','≡'][i]}</Text></Pressable>)}
                 </View>
                 {selectedCustom&&['text','table','barcode','qr'].includes(selectedCustom.type)&&<TextInput style={styles.input} value={selectedCustom.text} onChangeText={value=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:value}:item))} textAlign="right" multiline={selectedCustom.type==='table'} placeholder="محتوى العنصر"/>}
                 <View style={styles.dlabelFormatRow}><Pressable style={styles.dlabelFormatButton} onPress={()=>resizeSelected(-1)}><Text style={styles.dlabelFormatLabel}>−</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={()=>resizeSelected(1)}><Text style={styles.dlabelFormatLabel}>＋</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={rotateSelected}><Text style={styles.dlabelFormatLabel}>↻</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={duplicateSelected}><Text style={styles.dlabelFormatLabel}>▣</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={toggleLockSelected}><Text style={styles.dlabelFormatLabel}>🔒</Text></Pressable><Pressable style={styles.dlabelFormatButton} onPress={deleteSelected}><Text style={styles.dlabelFormatLabel}>×</Text></Pressable></View>
