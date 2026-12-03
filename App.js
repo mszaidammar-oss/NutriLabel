@@ -27,6 +27,7 @@ export default function App() {
   const [saved, setSaved] = useState([]);
   const [printHistory, setPrintHistory] = useState([]);
   const [editingId, setEditingId] = useState(null);
+  const [blankMode, setBlankMode] = useState(false);
   const [page, setPage] = useState('home');
   const [fileSection, setFileSection] = useState('Cloud file');
   const [fileCategory, setFileCategory] = useState('Label');
@@ -149,8 +150,9 @@ export default function App() {
   };
 
   const saveSticker = async () => {
-    if (!ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
-    const item = { id: editingId || String(Date.now()), name: data.name.trim(), data: { ...data, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations, elementFormatting }, createdAt: new Date().toISOString() };
+    if (!blankMode && !ready) { Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج أولاً.'); return; }
+    const stickerName = data.name.trim() || (blankMode ? 'ستيكر فارغ' : '');
+    const item = { id: editingId || String(Date.now()), name: stickerName, data: { ...data, blankMode, elementPositions, fontSizes, customElements, lockedElements, fontFamilies, elementRotations, elementFormatting }, createdAt: new Date().toISOString() };
     try {
       const next = editingId ? saved.map((x) => x.id === editingId ? item : x) : [item, ...saved];
       await persistSaved(next);
@@ -168,6 +170,7 @@ export default function App() {
   const openSticker = (item) => {
     const d = item.data || {};
     setData({ ...initial, ...d });
+    setBlankMode(!!d.blankMode);
     setElementPositions(d.elementPositions || initialPositions);
     setFontSizes(d.fontSizes || {name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});
     setCustomElements(d.customElements || []);
@@ -198,7 +201,7 @@ export default function App() {
     if(template.layout==='kitchen') extras=[{id:'item_kitchen_title',type:'text',text:'PREP DATE: ____',orientation:'h',length:24}];
     if(template.layout==='product') extras=[{id:'item_product_barcode',type:'barcode',text:'123456789',orientation:'h',length:24}];
     if(template.layout==='minimal') extras=[{id:'item_minimal_rule',type:'line',text:'',orientation:'h',length:34}];
-    setData(base); setEditingId(null); setCustomElements(extras);
+    setData(base); setBlankMode(false); setEditingId(null); setCustomElements(extras);
     setElementPositions({...initialPositions,...Object.fromEntries(extras.map(x=>[x.id,{x:0,y:0}]))});
     setFontSizes({name:template.scale,weight:template.scale,calories:template.scale,carbs:template.scale,protein:template.scale,fat:template.scale,fiber:template.scale,...Object.fromEntries(extras.map(x=>[x.id,1]))});
     setLockedElements({}); setFontFamilies({}); setElementRotations({}); setElementFormatting({}); setSelectedElement('name');
@@ -285,6 +288,7 @@ export default function App() {
       'DENSITY ' + Math.min(15, Math.max(0, Number(data.printDensity) || 8)),
       'DIRECTION 1',
       'CLS',
+      ...(!blankMode ? [
       'TEXT ' + px('name',20) + ',' + py('name',8) + ',"' + (fontFamilies.name||'3') + '",' + rotation('name') + ',' + fx('name') + ',' + fy('name') + ',"' + name + '"',
       'BAR ' + x(15) + ',' + y(60) + ',' + Math.max(1,Math.round(350 * layoutScale)) + ',' + Math.max(1,Math.round(2 * layoutScale)),
       'TEXT ' + px('weight',20) + ',' + py('weight',76) + ',"' + (fontFamilies.weight||'1') + '",' + rotation('weight') + ',' + fx('weight') + ',' + fy('weight') + ',"WEIGHT: ' + clean(data.weight) + ' g"',
@@ -292,7 +296,8 @@ export default function App() {
       'TEXT ' + px('carbs',20) + ',' + py('carbs',164) + ',"' + (fontFamilies.carbs||'1') + '",' + rotation('carbs') + ',' + fx('carbs') + ',' + fy('carbs') + ',"CARB: ' + clean(data.carbs) + ' g"',
       'TEXT ' + px('protein',20) + ',' + py('protein',208) + ',"' + (fontFamilies.protein||'1') + '",' + rotation('protein') + ',' + fx('protein') + ',' + fy('protein') + ',"PROTEIN: ' + clean(data.protein) + ' g"',
       'TEXT ' + px('fat',20) + ',' + py('fat',252) + ',"' + (fontFamilies.fat||'1') + '",' + rotation('fat') + ',' + fx('fat') + ',' + fy('fat') + ',"FAT: ' + clean(data.fat) + ' g"',
-      'TEXT ' + px('fiber',20) + ',' + py('fiber',296) + ',"' + (fontFamilies.fiber||'1') + '",' + rotation('fiber') + ',' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"',
+      'TEXT ' + px('fiber',20) + ',' + py('fiber',296) + ',"' + (fontFamilies.fiber||'1') + '",' + rotation('fiber') + ',' + fx('fiber') + ',' + fy('fiber') + ',"FIBER: ' + clean(data.fiber) + ' g"'
+      ] : []),
       ...customElements.map(item => {
         const pos=elementPositions[item.id]||{x:0,y:0};
         if(item.type==='line') return 'BAR '+x(20+pos.x*8)+','+y(20+pos.y*8)+','+Math.max(1,Math.round((item.orientation==='v'?2:item.length*8)*layoutScale))+','+Math.max(1,Math.round((item.orientation==='v'?item.length*8:2)*layoutScale));
@@ -379,17 +384,19 @@ export default function App() {
           <Pressable style={styles.topIcon} onPress={saveSticker}><Text style={styles.topIconText}>⇩</Text></Pressable>
           <Pressable style={styles.topIcon} onPress={()=>setPage('printer')}><Text style={styles.topIconText}>⋮</Text></Pressable>
         </View>
-        <View style={styles.editorWorkspaceHead}><Text style={styles.workspaceCaption}>مساحة التصميم</Text><Text style={styles.workspaceHelp}>اضغط على العنصر لتحديده واسحبه لتغيير مكانه</Text></View>
+        <View style={styles.editorWorkspaceHead}><Text style={styles.workspaceCaption}>{blankMode?'ستيكر فارغ · صمّم بحرية':'مساحة التصميم'}</Text><Text style={styles.workspaceHelp}>اضغط على العنصر واسحبه بإصبعك لتحريكه</Text></View>
         <View style={styles.canvasStage}>
           <View style={styles.canvasRulerTop}><Text style={styles.rulerText}>0　　　10　　　20　　　30　　　40　　　50 mm</Text></View>
           <View style={styles.canvasStageInner}>
             <View style={styles.rulerSide}><Text style={styles.rulerVertical}>{'0\n10\n20\n30\n40'}</Text></View>
             <View style={[styles.sticker,styles.editorSticker,{aspectRatio:(Number(data.labelWidth)||50)/(Number(data.labelHeight)||40),padding:10*Math.min((Number(data.labelWidth)||50)/50,(Number(data.labelHeight)||40)/40)}]}>
+              {!blankMode && <>
               <Pressable {...dragHandlers('name')} style={[styles.canvasElement,selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text numberOfLines={2} style={[styles.stickerName,{fontSize:18*fontSizes.name,textAlign:(elementFormatting.name?.align||'center'),fontWeight:elementFormatting.name?.bold===false?'500':'900',fontStyle:elementFormatting.name?.italic?'italic':'normal',textDecorationLine:elementFormatting.name?.underline?'underline':'none'}]}>{data.name||'اسم المنتج'}</Text></Pressable>
               <View style={styles.rule}/>
               {[
                 ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
               ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6},{rotate:(elementRotations[key]||0)+'deg'}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key],fontWeight:elementFormatting[key]?.bold===false?'400':'700',fontStyle:elementFormatting[key]?.italic?'italic':'normal',textDecorationLine:elementFormatting[key]?.underline?'underline':'none',textAlign:elementFormatting[key]?.align||'left'}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key],fontWeight:elementFormatting[key]?.bold===false?'500':'700',fontStyle:elementFormatting[key]?.italic?'italic':'normal',textDecorationLine:elementFormatting[key]?.underline?'underline':'none',textAlign:elementFormatting[key]?.align||'right'}]}>{label}</Text></Pressable>)}
+              </>}
               {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPressIn={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6},{rotate:(elementRotations[item.id]||0)+'deg'}]}]}>
                 {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='shape'?<View style={{width:item.length*3,height:Math.max(18,item.length*2),borderWidth:2,borderColor:'#111'}}/>:item.type==='table'?<View style={{borderWidth:1,borderColor:'#111',padding:3}}>{String(item.text||'').split('\\n').map((line,i)=><Text key={i} style={{fontSize:9,color:'#111',borderBottomWidth:i===0?1:0,borderColor:'#111'}}>{line}</Text>)}</View>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:elementFormatting[item.id]?.bold===false?'400':'700',fontStyle:elementFormatting[item.id]?.italic?'italic':'normal',textDecorationLine:elementFormatting[item.id]?.underline?'underline':'none',textAlign:elementFormatting[item.id]?.align||'left',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
               </Pressable>)}
@@ -451,7 +458,6 @@ export default function App() {
             {editorTab==='Time'&&<View><Text style={styles.dlabelPanelTitle}>Date and time fields</Text><Text style={styles.hint}>حقول التاريخ والوقت التلقائية قيد التطوير.</Text><Text style={styles.deviceAddress}>يمكن إضافة تاريخ الإنتاج والانتهاء كعناصر نصية حالياً.</Text></View>}
           </View>
         </View>
-        <View style={styles.editorBottomBar}><Pressable style={styles.bottomTool} onPress={saveSticker}><Text style={styles.bottomToolIcon}>⇩</Text><Text style={styles.bottomToolText}>Save</Text></Pressable><Pressable style={styles.printCircle} onPress={print} disabled={busy}><Text style={styles.printCircleText}>{busy?'…':'▣'}</Text></Pressable><Pressable style={styles.bottomTool} onPress={()=>setPage('printer')}><Text style={styles.bottomToolIcon}>⚙</Text><Text style={styles.bottomToolText}>Print setup</Text></Pressable></View>
         {toolMode!==''&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>{toolMode==='barcode'?'بيانات الباركود':toolMode==='qr'?'محتوى QR Code':'اختيار رمز'}</Text>
           {toolMode==='icon'?<View style={styles.emojiGrid}>{['★','♥','✓','●','◆','■','♨','♻','🍽','⚖','℃','٪'].map(v=><Pressable key={v} style={styles.emojiButton} onPress={()=>{addCustomElement('text',v);setToolMode('');}}><Text style={styles.emojiText}>{v}</Text></Pressable>)}</View>:<><TextInput style={styles.input} value={toolValue} onChangeText={setToolValue} placeholder="اكتب المحتوى" textAlign="right"/><Pressable style={styles.secondaryButton} onPress={()=>{if(!toolValue.trim()){Alert.alert('محتوى مطلوب','اكتب المحتوى أولاً.');return;}if(toolMode==='barcode'||toolMode==='qr')addCodeElement(toolMode,toolValue);else addCustomElement('text',toolValue);setToolMode('');setToolValue('');}}><Text style={styles.secondaryText}>إضافة إلى الملصق</Text></Pressable></>}
         </View>}
@@ -472,6 +478,7 @@ export default function App() {
           <Pressable onPress={()=>Alert.alert('More','إعدادات الملفات')}><Text style={styles.filesMore}>⋮</Text></Pressable>
         </View>
         {fileSection==='Templates' ? <View style={{paddingTop:12}}>
+          <Pressable style={[styles.templateCard,{backgroundColor:'#EAF7EF'}]} onPress={()=>{setData(initial);setBlankMode(true);setEditingId(null);setCustomElements([]);setElementPositions(initialPositions);setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});setLockedElements({});setFontFamilies({});setElementRotations({});setElementFormatting({});setSelectedElement('name');setEditorTab('Content');setEditorPanel('Text');setShowEditorFields(false);setPage('editor');}}><View style={styles.templateCardInfo}><Text style={styles.templateCardName}>ستيكر فارغ</Text><Text style={styles.templateCardSub}>ابدأ من مساحة بيضاء وحرك النصوص بإصبعك</Text><Text style={styles.templateCardBadge}>تصميم حر · 50 × 40 mm</Text></View><Text style={{fontSize:25,color:'#078447'}}>＋</Text></Pressable>
           <Text style={{fontSize:18,fontWeight:'800',color:'#173D33',textAlign:'right',marginBottom:12}}>قوالب جاهزة للتعديل</Text>
           {builtInTemplates.filter(t=>(t.name+' '+t.subtitle).toLowerCase().includes(fileSearch.toLowerCase())).map(template=><Pressable key={template.id} style={styles.templateCard} onPress={()=>useTemplate(template)}>
             <View style={styles.templateThumb}><View style={styles.templatePaper}><Text style={styles.templatePaperTitle}>{template.layout==='minimal'?'PRODUCT':template.layout==='kitchen'?'MEAL PREP':'NUTRITION FACTS'}</Text><View style={styles.templatePaperRule}/>{['WEIGHT','CALORIES','PROTEIN','CARB','FAT','FIBER'].slice(0,template.layout==='compact'?4:6).map(k=><Text key={k} style={styles.templatePaperLine}>{k}  ─────</Text>)}{template.layout==='product'&&<Text style={styles.templatePaperCode}>▥ ▥ ▥</Text>}</View></View>
@@ -496,7 +503,7 @@ export default function App() {
             <Pressable style={[styles.createMenuCard,{backgroundColor:'#F5F0FF'}]} onPress={()=>{setShowCreateMenu(false);setFileSection('Templates');}}><Text style={styles.createMenuIcon}>▤</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>Label template</Text><Text style={styles.createMenuSub}>Find the right template to quickly create labels</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
             <Pressable style={[styles.createMenuCard,{backgroundColor:'#EFF9FC'}]} onPress={()=>{setShowCreateMenu(false);Alert.alert('Scan code','ميزة مسح الباركود تحتاج تفعيل الكاميرا.');}}><Text style={styles.createMenuIcon}>▣</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>Scan code new</Text><Text style={styles.createMenuSub}>Scan label packaging barcodes to quickly create labels of the same size</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
             <Pressable style={[styles.createMenuCard,{backgroundColor:'#FCF8ED'}]} onPress={()=>{setShowCreateMenu(false);Alert.alert('AI','استيراد تصميم من صورة');}}><Text style={styles.createMenuIcon}>▧</Text><View style={styles.createMenuCopy}><Text style={styles.createMenuTitle}>AI NEW  VIP</Text><Text style={styles.createMenuSub}>Recognize label images and quickly create labels</Text></View><Text style={styles.createMenuArrow}>›</Text></Pressable>
-            <Pressable style={[styles.createMenuCard,styles.createMenuPrimary]} onPress={()=>{setShowCreateMenu(false);setData(initial);setEditingId(null);setCustomElements([]);setElementPositions(initialPositions);setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});setLockedElements({});setFontFamilies({});setElementRotations({});setPage('editor');}}><Text style={styles.createMenuIcon}>＋</Text><View style={styles.createMenuCopy}><Text style={[styles.createMenuTitle,{color:'#FFFFFF'}]}>Create a blank label</Text><Text style={[styles.createMenuSub,{color:'#E7F5FF'}]}>Customize label size and create blank labels</Text></View><Text style={{color:'#FFFFFF',fontSize:26}}>›</Text></Pressable>
+            <Pressable style={[styles.createMenuCard,styles.createMenuPrimary]} onPress={()=>{setShowCreateMenu(false);setData(initial);setBlankMode(true);setEditingId(null);setCustomElements([]);setElementPositions(initialPositions);setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1});setLockedElements({});setFontFamilies({});setElementRotations({});setElementFormatting({});setSelectedElement('name');setEditorTab('Content');setEditorPanel('Text');setShowEditorFields(false);setPage('editor');}}><Text style={styles.createMenuIcon}>＋</Text><View style={styles.createMenuCopy}><Text style={[styles.createMenuTitle,{color:'#FFFFFF'}]}>Create a blank label</Text><Text style={[styles.createMenuSub,{color:'#E7F5FF'}]}>Customize label size and create blank labels</Text></View><Text style={{color:'#FFFFFF',fontSize:26}}>›</Text></Pressable>
             <Pressable style={styles.createMenuClose} onPress={()=>setShowCreateMenu(false)}><Text style={styles.createMenuCloseText}>×</Text></Pressable>
           </View>
         </View>}
