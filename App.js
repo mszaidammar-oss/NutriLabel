@@ -416,7 +416,16 @@ export default function App() {
           </View>
         </View>
         <View style={styles.dlabelDock}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dlabelToolRail}>
+          <View style={styles.dlabelMainRail}>
+            <Pressable style={styles.dlabelMainAction} onPress={()=>{setEditorTab('Content');setEditorPanel('Text');}}><Text style={styles.dlabelMainIcon}>▦</Text><Text style={styles.dlabelMainLabel}>Module</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={()=>setEditorTab('Content')}><Text style={styles.dlabelMainIcon}>⌕</Text><Text style={styles.dlabelMainLabel}>Zoom</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={toggleLockSelected}><Text style={styles.dlabelMainIcon}>♙</Text><Text style={styles.dlabelMainLabel}>Locking</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={rotateSelected}><Text style={styles.dlabelMainIcon}>↻</Text><Text style={styles.dlabelMainLabel}>Rotation</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={duplicateSelected}><Text style={styles.dlabelMainIcon}>▣</Text><Text style={styles.dlabelMainLabel}>Copy</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={()=>Alert.alert('Undo','لا يوجد إجراء سابق للتراجع عنه حالياً.')}><Text style={styles.dlabelMainIcon}>↶</Text><Text style={styles.dlabelMainLabel}>Undo</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={()=>setPage('printer')}><Text style={styles.dlabelMainIcon}>⋯</Text><Text style={styles.dlabelMainLabel}>More</Text></Pressable>
+          </View>
+          <View style={styles.dlabelToolRail}>
             {[
               ['T','Text','text'],['▧','Image','image'],['▥','Barcode','barcode'],['▦','QR code','qr'],['━','Line','line'],['□','Shape','shape'],['▦','Table','table'],['☺','Icons','icons']
             ].map(([ico,label,key])=><Pressable key={key} style={styles.dlabelTool} onPress={()=>{
@@ -427,7 +436,7 @@ export default function App() {
               else if(key==='image')Alert.alert('Image','اختيار صورة من معرض الهاتف سيتم تفعيله ضمن تطوير أداة الصور.');
               else if(key==='shape'){addCustomElement('shape','');setEditorTab('Layout');} else if(key==='table'){addCustomElement('table','ITEM | VALUE | Food | 0');setEditorTab('Layout');}
             }}><Text style={styles.dlabelToolIcon}>{ico}</Text><Text style={styles.dlabelToolText}>{label}</Text></Pressable>)}
-          </ScrollView>
+          </View>
           <View style={styles.dlabelTabs}>
             {['Data','Content','Sequence','Excel','Time'].map(tab=><Pressable key={tab} onPress={()=>{setEditorTab(tab);setShowEditorFields(tab==='Data');}} style={[styles.dlabelTab,editorTab===tab&&styles.dlabelTabActive]}><Text style={[styles.dlabelTabText,editorTab===tab&&styles.dlabelTabTextActive]}>{tab}</Text></Pressable>)}
           </View>
@@ -637,9 +646,13 @@ const styles = StyleSheet.create({
   dlabelDock:{backgroundColor:'#FFFFFF',borderTopLeftRadius:16,borderTopRightRadius:16,marginTop:0,borderTopWidth:1,borderColor:'#DDE3E0',flex:1},
   dlabelPanel:{backgroundColor:'#FFFFFF',padding:13,minHeight:130,maxHeight:210},
   dlabelTabs:{flexDirection:'row',justifyContent:'space-around',borderBottomWidth:1,borderColor:'#E7ECE9',backgroundColor:'#FAFBFA'},
-  dlabelDock:{backgroundColor:'#FFFFFF',marginTop:10,borderTopWidth:1,borderColor:'#DDE3E0'},
-  dlabelToolRail:{paddingHorizontal:10,paddingVertical:8,alignItems:'center',gap:8},
-  dlabelTool:{width:66,alignItems:'center',justifyContent:'center',paddingVertical:5},
+  dlabelDock:{backgroundColor:'#FFFFFF',marginTop:0,borderTopWidth:1,borderColor:'#DDE3E0'},
+  dlabelMainRail:{height:58,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E7ECE9',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:3},
+  dlabelMainAction:{flex:1,alignItems:'center',justifyContent:'center',paddingVertical:5},
+  dlabelMainIcon:{fontSize:20,color:'#78857E',fontWeight:'700'},
+  dlabelMainLabel:{fontSize:8,color:'#78857E',marginTop:2},
+  dlabelToolRail:{paddingHorizontal:8,paddingVertical:9,flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-around',gap:5},
+  dlabelTool:{width:'23%',alignItems:'center',justifyContent:'center',paddingVertical:7},
   dlabelToolIcon:{width:43,height:42,textAlign:'center',textAlignVertical:'center',backgroundColor:'#F2F5F4',borderRadius:10,fontSize:23,color:'#3B4B43',overflow:'hidden'},
   dlabelToolText:{fontSize:10,color:'#58675F',marginTop:4},
   dlabelTabs:{flexDirection:'row',justifyContent:'space-around',borderBottomWidth:1,borderColor:'#E7ECE9',backgroundColor:'#FAFBFA'},
@@ -662,7 +675,7 @@ const styles = StyleSheet.create({
   dlabelFormatActive:{backgroundColor:'#DDEFF9',borderWidth:1,borderColor:'#70B8E3'},
   dlabelFormatLabel:{fontSize:16,color:'#36483E',fontWeight:'800'},
   dlabelInlineFields:{flexDirection:'row',marginTop:8},
-  editorWorkspace:{backgroundColor:'#EEF0F2',marginHorizontal:-18,marginTop:-18,paddingBottom:18,minHeight:760},
+  editorWorkspace:{backgroundColor:'#EEF0F2',marginHorizontal:-18,marginTop:-18,paddingBottom:0,minHeight:760},
   editorTopbar:{height:62,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:10,borderBottomWidth:1,borderBottomColor:'#E5E7EB'},
   topIcon:{width:42,height:44,alignItems:'center',justifyContent:'center'},topIconText:{fontSize:25,color:'#26332D'},
   editorTitle:{fontSize:18,color:'#202722',fontWeight:'800'},editorSubtitle:{fontSize:11,color:'#7D8781',marginTop:2},
@@ -682,7 +695,7 @@ const styles = StyleSheet.create({
   customCanvasItem:{alignSelf:'flex-start',padding:3,minHeight:8},emojiGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'},emojiButton:{padding:9,margin:3,backgroundColor:'#F0F8F2',borderRadius:10},emojiText:{fontSize:27},
   fieldsToggle:{alignItems:'center',paddingVertical:10,marginTop:5,borderTopWidth:1,borderColor:'#EEF1EF'},fieldsToggleText:{fontSize:12,color:'#087A43',fontWeight:'800'},
   editorFieldsPanel:{backgroundColor:'#FFFFFF',padding:14,marginTop:10},editorFontPanel:{backgroundColor:'#FFFFFF',padding:13,marginTop:10},editorFontTitle:{fontSize:13,color:'#333333',fontWeight:'800',textAlign:'center'},editorFontValue:{fontSize:16,color:'#333333',fontWeight:'800',alignSelf:'center',minWidth:42,textAlign:'center'},resetFontText:{color:'#FFFFFF',fontSize:12,fontWeight:'800'},
-  editorBottomBar:{backgroundColor:'#FFFFFF',marginTop:10,paddingVertical:10,paddingHorizontal:28,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},bottomTool:{alignItems:'center',minWidth:75},bottomToolIcon:{fontSize:23,color:'#555555'},bottomToolText:{fontSize:10,color:'#666666',marginTop:3},printCircle:{width:56,height:56,borderRadius:28,backgroundColor:'#0789E8',alignItems:'center',justifyContent:'center',elevation:3},printCircleText:{fontSize:25,color:'#FFFFFF'},
+  editorBottomBar:{backgroundColor:'#FFFFFF',marginTop:0,paddingVertical:8,paddingHorizontal:22,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,borderColor:'#E7ECE9'},bottomTool:{alignItems:'center',minWidth:75},bottomToolIcon:{fontSize:23,color:'#555555'},bottomToolText:{fontSize:10,color:'#666666',marginTop:3},printCircle:{width:56,height:56,borderRadius:28,backgroundColor:'#0789E8',alignItems:'center',justifyContent:'center',elevation:3},printCircleText:{fontSize:25,color:'#FFFFFF'},
 
   screen: { flex: 1, backgroundColor: '#F3F6F4' },
   content: { padding: 18, paddingBottom: 40 },
