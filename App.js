@@ -366,9 +366,14 @@ export default function App() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={page !== "editor" || !isDragging}>
       {page === 'home' && <View>
         <View style={styles.welcomeCard}>
-          <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
-          <Text style={styles.welcomeCopy}>صمّم ملصقاتك الغذائية، رتّبها واطبعها بسهولة.</Text>
-          <Pressable style={styles.heroButton} onPress={chooseStickerType}><Text style={styles.heroButtonText}>＋ إنشاء ملصق جديد</Text></Pressable>
+          <View style={styles.homeBrandRow}>
+            <View style={styles.homeBrandMark}><Text style={styles.homeBrandMarkText}>CG</Text></View>
+            <View style={styles.homePrinterPill}><View style={[styles.homeStatusDot,{backgroundColor:connected?'#A8F0C0':'#F5C56B'}]}/><Text style={styles.homePrinterText}>{connected?'الطابعة متصلة':'الطابعة غير متصلة'}</Text></View>
+          </View>
+          <Text style={styles.welcomeEyebrow}>مساحة عملك اليومية</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
+          <Text style={styles.welcomeCopy}>صمّم ملصقاتك الغذائية وحرّرها واطبعها من مكان واحد.</Text>
+          <Pressable style={styles.heroButton} onPress={chooseStickerType}><Text style={styles.heroButtonText}>＋  إنشاء ملصق جديد</Text></Pressable>
+          <Pressable style={styles.homeSecondaryButton} onPress={()=>setPage('library')}><Text style={styles.homeSecondaryText}>استعراض مكتبتي  ‹</Text></Pressable>
         </View>
         <View style={styles.statsRow}>
           <View style={styles.statCard}><Text style={styles.statNumber}>{saved.length}</Text><Text style={styles.statLabel}>تصميم محفوظ</Text></View>
@@ -851,4 +856,56 @@ const styles = StyleSheet.create({
   toolIcon: { color: '#0A8B4B', fontSize: 24, width: 44, textAlign: 'center' },
   toolInfo: { flex: 1, marginHorizontal: 10 },
   toolTitle: { color: '#193D30', fontWeight: '900', textAlign: 'right' },
+  // Visual refresh: home dashboard and editor workspace
+  homeBrandRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:22},
+  homeBrandMark:{width:46,height:46,borderRadius:14,backgroundColor:'#E5F5EA',alignItems:'center',justifyContent:'center'},
+  homeBrandMarkText:{fontSize:16,fontWeight:'900',color:'#087A43',letterSpacing:1},
+  homePrinterPill:{flexDirection:'row',alignItems:'center',gap:7,backgroundColor:'rgba(255,255,255,0.12)',borderRadius:20,paddingHorizontal:11,paddingVertical:8},
+  homeStatusDot:{width:7,height:7,borderRadius:4},
+  homePrinterText:{fontSize:10,color:'#FFFFFF',fontWeight:'800'},
+  homeSecondaryButton:{alignSelf:'flex-end',paddingVertical:10,paddingHorizontal:3,marginTop:5},
+  homeSecondaryText:{fontSize:12,color:'#DDF4E5',fontWeight:'800'},
+  welcomeCard:{backgroundColor:'#087A43',borderRadius:22,padding:21,marginBottom:15,overflow:'hidden',borderWidth:0,elevation:4},
+  welcomeEyebrow:{color:'#CDE9D7',textAlign:'right',fontSize:12,fontWeight:'800'},
+  welcomeTitle:{color:'#FFFFFF',textAlign:'right',fontSize:26,fontWeight:'900',marginTop:5,letterSpacing:0.4},
+  welcomeCopy:{color:'#E0F0E5',textAlign:'right',fontSize:12,marginTop:8,lineHeight:20},
+  heroButton:{alignSelf:'stretch',backgroundColor:'#FFFFFF',borderRadius:12,paddingHorizontal:18,paddingVertical:14,marginTop:18,alignItems:'center'},
+  heroButtonText:{color:'#087A43',fontWeight:'900',fontSize:14},
+  statsRow:{flexDirection:'row',gap:10,marginBottom:22},
+  statCard:{flex:1,backgroundColor:'#FFFFFF',borderRadius:15,paddingVertical:15,alignItems:'center',borderWidth:1,borderColor:'#E6EEE8',elevation:1},
+  statNumber:{color:'#087A43',fontSize:25,fontWeight:'900'},
+  homeSectionTitle:{color:'#173D33',fontSize:16,fontWeight:'900',textAlign:'right',marginBottom:11,marginTop:5},
+  quickGrid:{flexDirection:'row',flexWrap:'wrap',gap:10,marginBottom:21},
+  quickCard:{width:'48%',backgroundColor:'#FFFFFF',borderRadius:16,padding:15,minHeight:120,borderWidth:1,borderColor:'#E4ECE6',elevation:1},
+  quickIcon:{color:'#087A43',fontSize:26,textAlign:'right',fontWeight:'900'},
+  quickTitle:{color:'#193D30',fontWeight:'900',textAlign:'right',marginTop:10,fontSize:14},
+  quickSub:{color:'#89958E',textAlign:'right',fontSize:10,marginTop:5},
+  bottomNav:{flexDirection:'row',backgroundColor:'#FFFFFF',borderRadius:18,paddingVertical:11,marginTop:12,elevation:3,justifyContent:'space-around',borderWidth:1,borderColor:'#E7ECE9'},
+  editorWorkspace:{backgroundColor:'#EEF1EF',marginHorizontal:-18,marginTop:-18,paddingBottom:0,minHeight:700},
+  editorTopbar:{height:58,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:12,borderBottomWidth:1,borderBottomColor:'#E1E8E3'},
+  editorWorkspaceHead:{paddingHorizontal:15,paddingTop:10,paddingBottom:7,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  canvasStage:{backgroundColor:'#F4F6F5',marginHorizontal:7,borderRadius:15,paddingBottom:5,borderWidth:1,borderColor:'#E0E7E2'},
+  canvasStageInner:{flexDirection:'row',alignItems:'center',padding:5,minHeight:250},
+  editorSticker:{flex:1,alignSelf:'center',minHeight:190,backgroundColor:'#FFFFFF',elevation:3,borderColor:'#D4DDD7',borderWidth:1,borderRadius:3,overflow:'hidden'},
+  dlabelDock:{backgroundColor:'#FFFFFF',marginTop:8,borderTopWidth:1,borderColor:'#DDE6E0',borderTopLeftRadius:17,borderTopRightRadius:17,overflow:'hidden'},
+  dlabelMainRail:{height:55,backgroundColor:'#FFFFFF',borderTopWidth:0,borderBottomWidth:1,borderColor:'#E8EEEA',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:3},
+  dlabelMainAction:{flex:1,alignItems:'center',justifyContent:'center',paddingVertical:4},
+  dlabelMainIcon:{fontSize:19,color:'#087A43',fontWeight:'800'},
+  dlabelMainLabel:{fontSize:8,color:'#65746B',marginTop:2,fontWeight:'700'},
+  dlabelToolRail:{paddingHorizontal:9,paddingVertical:7,flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:2,backgroundColor:'#FBFCFB'},
+  dlabelTool:{width:'24%',alignItems:'center',justifyContent:'center',paddingVertical:6,marginBottom:2},
+  dlabelToolIcon:{width:42,height:39,textAlign:'center',textAlignVertical:'center',backgroundColor:'#EDF4EF',borderRadius:11,fontSize:22,color:'#087A43',overflow:'hidden'},
+  dlabelToolText:{fontSize:10,color:'#4D6155',marginTop:4,fontWeight:'700'},
+  inlineTextTools:{backgroundColor:'#FFFFFF',paddingHorizontal:10,paddingVertical:7,borderTopWidth:1,borderBottomWidth:1,borderColor:'#E7ECE9',gap:5},
+  inlineToolsRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-around',gap:5},
+  inlineToolButton:{width:34,height:32,backgroundColor:'#F0F5F1',borderRadius:8,alignItems:'center',justifyContent:'center'},
+  inlineToolActive:{backgroundColor:'#DDF2E4',borderWidth:1,borderColor:'#80C99A'},
+  dlabelTabs:{flexDirection:'row',justifyContent:'space-around',borderBottomWidth:1,borderColor:'#E7ECE9',backgroundColor:'#F8FAF8'},
+  dlabelTab:{paddingHorizontal:9,paddingVertical:10,borderBottomWidth:2,borderBottomColor:'transparent'},
+  dlabelTabActive:{borderBottomColor:'#087A43'},
+  dlabelTabTextActive:{color:'#087A43',fontWeight:'900'},
+  dlabelPanel:{backgroundColor:'#FFFFFF',padding:11,minHeight:120},
+  editorBottomBar:{backgroundColor:'#FFFFFF',marginTop:0,paddingVertical:9,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,borderColor:'#E5ECE7'},
+  printCircle:{width:58,height:58,borderRadius:29,backgroundColor:'#087A43',alignItems:'center',justifyContent:'center',elevation:4},
+
 });
