@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
+import { Ionicons } from '@expo/vector-icons';
 
 const initialPositions = {name:{x:0,y:0},weight:{x:0,y:0},calories:{x:0,y:0},carbs:{x:0,y:0},protein:{x:0,y:0},fat:{x:0,y:0},fiber:{x:0,y:0}};
 const initial = { name: '', weight: '', calories: '', carbs: '', protein: '', fiber: '', fat: '', labelWidth: '50', labelHeight: '40', copies: '1', fontScale: '1', printDensity: '8', printSpeed: '4', labelGap: '2' };
@@ -381,10 +382,10 @@ export default function App() {
         </View>
         <Text style={styles.homeSectionTitle}>الوصول السريع</Text>
         <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCard} onPress={chooseStickerType}><Text style={styles.quickIcon}>✎</Text><Text style={styles.quickTitle}>محرر الملصقات</Text><Text style={styles.quickSub}>تصميم حر أو غذائي</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('library')}><Text style={styles.quickIcon}>▤</Text><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>كل الستيكرات المحفوظة</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('printer')}><Text style={styles.quickIcon}>▣</Text><Text style={styles.quickTitle}>الطباعة</Text><Text style={styles.quickSub}>{connected ? 'الطابعة متصلة' : 'إعدادات Bluetooth'}</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><Text style={styles.quickIcon}>⌘</Text><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={chooseStickerType}><View style={styles.quickIcon}><Ionicons name="create-outline" size={25} color="#087A43" /></View><Text style={styles.quickTitle}>محرر الملصقات</Text><Text style={styles.quickSub}>تصميم حر أو غذائي</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('library')}><View style={styles.quickIcon}><Ionicons name="albums-outline" size={25} color="#087A43" /></View><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>كل الستيكرات المحفوظة</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('printer')}><View style={styles.quickIcon}><Ionicons name="print-outline" size={25} color="#087A43" /></View><Text style={styles.quickTitle}>الطباعة</Text><Text style={styles.quickSub}>{connected ? 'الطابعة متصلة' : 'إعدادات Bluetooth'}</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><View style={styles.quickIcon}><Ionicons name="grid-outline" size={25} color="#087A43" /></View><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
         </View>
         <Text style={styles.homeSectionTitle}>آخر التصاميم</Text>
         {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => openSticker(item)}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
@@ -392,15 +393,15 @@ export default function App() {
       {page === 'tools' && <View style={styles.section}>
         <Text style={styles.sectionTitle}>مركز الأدوات</Text>
         <Text style={styles.hint}>اختصارات لإدارة عملك اليومي. أدوات QR والباركود واستيراد Excel ستكون ضمن مراحل التطوير التالية.</Text>
-        <Pressable style={styles.toolRow} onPress={chooseStickerType}><Text style={styles.toolIcon}>✎</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إنشاء ملصق</Text><Text style={styles.deviceAddress}>تصميم حر فارغ أو ملصق غذائي</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
-        <Pressable style={styles.toolRow} onPress={() => setPage('library')}><Text style={styles.toolIcon}>▤</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>الستيكرات المحفوظة</Text><Text style={styles.deviceAddress}>فتح التصاميم وتعديلها</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
-        <Pressable style={styles.toolRow} onPress={() => setPage('printer')}><Text style={styles.toolIcon}>▣</Text><View style={styles.toolInfo}><Text style={styles.toolTitle}>إعدادات الطابعة</Text><Text style={styles.deviceAddress}>Bluetooth وTSPL والطباعة</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
+        <Pressable style={styles.toolRow} onPress={chooseStickerType}><Ionicons name="create-outline" size={23} color="#0A8B4B" style={styles.toolIcon} /><View style={styles.toolInfo}><Text style={styles.toolTitle}>إنشاء ملصق</Text><Text style={styles.deviceAddress}>تصميم حر فارغ أو ملصق غذائي</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
+        <Pressable style={styles.toolRow} onPress={() => setPage('library')}><Ionicons name="albums-outline" size={23} color="#0A8B4B" style={styles.toolIcon} /><View style={styles.toolInfo}><Text style={styles.toolTitle}>الستيكرات المحفوظة</Text><Text style={styles.deviceAddress}>فتح التصاميم وتعديلها</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
+        <Pressable style={styles.toolRow} onPress={() => setPage('printer')}><Ionicons name="print-outline" size={23} color="#0A8B4B" style={styles.toolIcon} /><View style={styles.toolInfo}><Text style={styles.toolTitle}>إعدادات الطابعة</Text><Text style={styles.deviceAddress}>Bluetooth وTSPL والطباعة</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>
       </View>}
       {page === 'editor' && <View style={styles.editorWorkspace}>
         <View style={styles.editorTopbar}>
-          <Pressable style={styles.topIcon} onPress={()=>setPage('home')}><Text style={styles.topIconText}>‹</Text></Pressable>
+          <Pressable style={styles.topIcon} onPress={()=>setPage('home')}><Ionicons name="arrow-back" size={23} color="#26332D" /></Pressable>
           <View style={{flex:1,alignItems:'center'}}><Text style={styles.editorTitle}>تحرير الملصق</Text><Text style={styles.editorSubtitle}>{data.labelWidth||50} × {data.labelHeight||40} mm</Text></View>
-          <Pressable style={styles.topIcon} onPress={()=>setPage('printer')}><Text style={styles.topIconText}>⋮</Text></Pressable>
+          <Pressable style={styles.topIcon} onPress={()=>setPage('printer')}><Ionicons name="ellipsis-vertical" size={22} color="#26332D" /></Pressable>
         </View>
         <View style={styles.editorWorkspaceHead}><Text style={styles.workspaceCaption}>{blankMode?'ستيكر فارغ · صمّم بحرية':'مساحة التصميم'}</Text><Text style={styles.workspaceHelp}>اضغط على العنصر واسحبه بإصبعك لتحريكه</Text></View>
         {showZoomControls&&<View style={styles.zoomControlRow}><Text style={styles.zoomCaption}>تكبير مساحة العمل</Text><Pressable style={styles.zoomButton} onPress={()=>setCanvasZoom(v=>Math.max(0.65,Number((v-0.1).toFixed(1))))}><Text style={styles.zoomButtonText}>−</Text></Pressable><Text style={styles.zoomValue}>{Math.round(canvasZoom*100)}%</Text><Pressable style={styles.zoomButton} onPress={()=>setCanvasZoom(v=>Math.min(1.6,Number((v+0.1).toFixed(1))))}><Text style={styles.zoomButtonText}>＋</Text></Pressable><Pressable style={styles.zoomReset} onPress={()=>setCanvasZoom(1)}><Text style={styles.zoomResetText}>إعادة</Text></Pressable></View>}
@@ -424,17 +425,17 @@ export default function App() {
         </View>
         <View style={styles.dlabelDock}>
           <View style={styles.dlabelMainRail}>
-            <Pressable style={styles.dlabelMainAction} onPress={()=>{setEditorTab('Content');setEditorPanel('Text');}}><Text style={styles.dlabelMainIcon}>▦</Text><Text style={styles.dlabelMainLabel}>Module</Text></Pressable>
-            <Pressable style={styles.dlabelMainAction} onPress={()=>setShowZoomControls(v=>!v)}><Text style={styles.dlabelMainIcon}>⌕</Text><Text style={styles.dlabelMainLabel}>Zoom</Text></Pressable>
-            <Pressable style={styles.dlabelMainAction} onPress={toggleLockSelected}><Text style={styles.dlabelMainIcon}>♙</Text><Text style={styles.dlabelMainLabel}>Locking</Text></Pressable>
-            <Pressable style={styles.dlabelMainAction} onPress={rotateSelected}><Text style={styles.dlabelMainIcon}>↻</Text><Text style={styles.dlabelMainLabel}>Rotation</Text></Pressable>
-            <Pressable style={styles.dlabelMainAction} onPress={duplicateSelected}><Text style={styles.dlabelMainIcon}>▣</Text><Text style={styles.dlabelMainLabel}>Copy</Text></Pressable>
-            <Pressable style={styles.dlabelMainAction} onPress={()=>Alert.alert('Undo','لا يوجد إجراء سابق للتراجع عنه حالياً.')}><Text style={styles.dlabelMainIcon}>↶</Text><Text style={styles.dlabelMainLabel}>Undo</Text></Pressable>
-            <Pressable style={styles.dlabelMainAction} onPress={()=>setPage('printer')}><Text style={styles.dlabelMainIcon}>⋯</Text><Text style={styles.dlabelMainLabel}>More</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={()=>{setEditorTab('Content');setEditorPanel('Text');}}><Ionicons name="grid-outline" size={20} color="#087A43" /><Text style={styles.dlabelMainLabel}>Module</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={()=>setShowZoomControls(v=>!v)}><Ionicons name="search-outline" size={20} color="#087A43" /><Text style={styles.dlabelMainLabel}>Zoom</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={toggleLockSelected}><Ionicons name={lockedElements[selectedElement]?'lock-closed-outline':'lock-open-outline'} size={20} color="#087A43" /><Text style={styles.dlabelMainLabel}>Locking</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={rotateSelected}><Ionicons name="refresh-outline" size={20} color="#087A43" /><Text style={styles.dlabelMainLabel}>Rotation</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={duplicateSelected}><Ionicons name="copy-outline" size={20} color="#087A43" /><Text style={styles.dlabelMainLabel}>Copy</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={()=>Alert.alert('Undo','لا يوجد إجراء سابق للتراجع عنه حالياً.')}><Ionicons name="arrow-undo-outline" size={20} color="#087A43" /><Text style={styles.dlabelMainLabel}>Undo</Text></Pressable>
+            <Pressable style={styles.dlabelMainAction} onPress={()=>setPage('printer')}><Ionicons name="ellipsis-horizontal" size={20} color="#087A43" /><Text style={styles.dlabelMainLabel}>More</Text></Pressable>
           </View>
           <View style={styles.dlabelToolRail}>
             {[
-              ['T','Text','text'],['▧','Image','image'],['▥','Barcode','barcode'],['▦','QR code','qr'],['━','Line','line'],['□','Shape','shape'],['▦','Table','table'],['☺','Icons','icons']
+              ['create-outline','Text','text'],['image-outline','Image','image'],['barcode-outline','Barcode','barcode'],['qr-code-outline','QR code','qr'],['remove-outline','Line','line'],['square-outline','Shape','shape'],['grid-outline','Table','table'],['fast-food-outline','Icons','icons']
             ].map(([ico,label,key])=><Pressable key={key} style={styles.dlabelTool} onPress={()=>{
               if(key==='text'){setEditorPanel('Text');setEditorTab('Content');setToolMode('text');setToolValue('');}
               else if(key==='line'){Alert.alert('إضافة خط','اختر اتجاه الخط.',[{text:'أفقي',onPress:()=>{addCustomElement('line','','h');setEditorTab('Layout');}},{text:'عمودي',onPress:()=>{addCustomElement('line','','v');setEditorTab('Layout');}},{text:'إلغاء',style:'cancel'}]);}
@@ -442,7 +443,7 @@ export default function App() {
               else if(key==='icons'){setShowEmojiPicker(true);setEditorTab('Content');}
               else if(key==='image')Alert.alert('Image','اختيار صورة من معرض الهاتف سيتم تفعيله ضمن تطوير أداة الصور.');
               else if(key==='shape'){addCustomElement('shape','');setEditorTab('Layout');} else if(key==='table'){addCustomElement('table','ITEM | VALUE | Food | 0');setEditorTab('Layout');}
-            }}><Text style={styles.dlabelToolIcon}>{ico}</Text><Text style={styles.dlabelToolText}>{label}</Text></Pressable>)}
+            }}><View style={styles.dlabelToolIcon}><Ionicons name={ico} size={22} color="#087A43" /></View><Text style={styles.dlabelToolText}>{label}</Text></Pressable>)}
           </View>
           {editorTab==='Content'&&editorPanel==='Text'&&<View style={styles.inlineTextTools}>
             <View style={styles.inlineToolsHead}><Text style={styles.inlineToolsTitle}>{selectedCustom?.text||({name:'Product name',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]||'Text'}</Text><Text style={styles.inlineToolsHint}>أدوات العنصر المحدد</Text></View>
@@ -604,8 +605,8 @@ export default function App() {
       <Text style={styles.footer}>CALORIES GRAM • إصدار أندرويد</Text>
       </>}
       {page !== 'editor' && <View style={styles.bottomNav}>
-        {[['home','⌂','Home'],['library','▤','Files'],['printer','▣','Printer']].map(([key,icon,label])=><Pressable key={key} style={styles.navItem} onPress={()=>setPage(key)}>
-          <Text style={[styles.navIcon,page===key&&styles.navActive]}>{icon}</Text><Text style={[styles.navLabel,page===key&&styles.navActive]}>{label}</Text>
+        {[['home','home-outline','Home'],['library','albums-outline','Files'],['printer','print-outline','Printer']].map(([key,icon,label])=><Pressable key={key} style={styles.navItem} onPress={()=>setPage(key)}>
+          <Ionicons name={icon} size={22} color={page===key?'#087A43':'#8A9990'} /><Text style={[styles.navLabel,page===key&&styles.navActive]}>{label}</Text>
         </Pressable>)}
       </View>}
     </ScrollView>
@@ -907,5 +908,54 @@ const styles = StyleSheet.create({
   dlabelPanel:{backgroundColor:'#FFFFFF',padding:11,minHeight:120},
   editorBottomBar:{backgroundColor:'#FFFFFF',marginTop:0,paddingVertical:9,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,borderColor:'#E5ECE7'},
   printCircle:{width:58,height:58,borderRadius:29,backgroundColor:'#087A43',alignItems:'center',justifyContent:'center',elevation:4},
+  // Modern visual system: consistent iconography, calmer spacing and premium surfaces
+  screen:{flex:1,backgroundColor:'#F4F7F5'},
+  content:{padding:16,paddingBottom:34},
+  welcomeCard:{backgroundColor:'#075E3B',borderRadius:26,padding:22,marginBottom:16,overflow:'hidden',borderWidth:0,elevation:5},
+  welcomeTitle:{color:'#FFFFFF',textAlign:'right',fontSize:27,fontWeight:'900',marginTop:6,letterSpacing:0.5},
+  welcomeCopy:{color:'#D9EEE2',textAlign:'right',fontSize:13,marginTop:9,lineHeight:21},
+  welcomeEyebrow:{color:'#B9DEC9',textAlign:'right',fontSize:12,fontWeight:'800'},
+  homeBrandMark:{width:48,height:48,borderRadius:16,backgroundColor:'#E6F5EC',alignItems:'center',justifyContent:'center'},
+  homeBrandMarkText:{fontSize:16,fontWeight:'900',color:'#075E3B',letterSpacing:1},
+  homePrinterPill:{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'rgba(255,255,255,0.13)',borderRadius:22,paddingHorizontal:12,paddingVertical:9},
+  heroButton:{alignSelf:'stretch',backgroundColor:'#FFFFFF',borderRadius:15,paddingHorizontal:18,paddingVertical:15,marginTop:19,alignItems:'center'},
+  heroButtonText:{color:'#075E3B',fontWeight:'900',fontSize:14},
+  homeSecondaryButton:{alignSelf:'flex-end',paddingVertical:11,paddingHorizontal:3,marginTop:5},
+  statsRow:{flexDirection:'row',gap:11,marginBottom:23},
+  statCard:{flex:1,backgroundColor:'#FFFFFF',borderRadius:18,paddingVertical:17,alignItems:'center',borderWidth:1,borderColor:'#E5ECE7',elevation:1},
+  statNumber:{color:'#087A43',fontSize:26,fontWeight:'900'},
+  statLabel:{color:'#78877F',fontSize:11,marginTop:5,fontWeight:'700'},
+  homeSectionTitle:{color:'#173D33',fontSize:17,fontWeight:'900',textAlign:'right',marginBottom:12,marginTop:5},
+  quickGrid:{flexDirection:'row',flexWrap:'wrap',gap:10,marginBottom:22},
+  quickCard:{width:'48%',backgroundColor:'#FFFFFF',borderRadius:18,padding:15,minHeight:132,borderWidth:1,borderColor:'#E5ECE7',elevation:1},
+  quickIcon:{width:48,height:48,borderRadius:15,backgroundColor:'#EAF5EE',alignItems:'center',justifyContent:'center',alignSelf:'flex-end'},
+  quickTitle:{color:'#193D30',fontWeight:'900',textAlign:'right',marginTop:12,fontSize:14},
+  quickSub:{color:'#89958E',textAlign:'right',fontSize:11,marginTop:5},
+  emptyCard:{backgroundColor:'#FFFFFF',borderRadius:18,padding:20,alignItems:'center',borderWidth:1,borderColor:'#E7EEE9'},
+  recentCard:{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:16,padding:13,marginBottom:9,borderWidth:1,borderColor:'#E8EEE9'},
+  bottomNav:{flexDirection:'row',backgroundColor:'#FFFFFF',borderRadius:20,paddingVertical:12,marginTop:12,elevation:4,justifyContent:'space-around',borderWidth:1,borderColor:'#E7ECE9'},
+  navItem:{flex:1,alignItems:'center',paddingVertical:4,gap:4},
+  navLabel:{color:'#8A9990',fontSize:10,marginTop:2,fontWeight:'700'},
+  navActive:{color:'#087A43'},
+  editorWorkspace:{backgroundColor:'#F2F5F3',marginHorizontal:-16,marginTop:-16,paddingBottom:0,minHeight:700},
+  editorTopbar:{height:62,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:13,borderBottomWidth:1,borderBottomColor:'#E5ECE7'},
+  topIcon:{width:42,height:44,alignItems:'center',justifyContent:'center',borderRadius:13,backgroundColor:'#F1F6F2'},
+  editorTitle:{fontSize:18,color:'#173D33',fontWeight:'900'},
+  editorSubtitle:{fontSize:11,color:'#829087',marginTop:3},
+  editorWorkspaceHead:{paddingHorizontal:16,paddingTop:14,paddingBottom:10,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  canvasStage:{backgroundColor:'#EDF2EF',marginHorizontal:9,borderRadius:17,paddingBottom:9,borderWidth:1,borderColor:'#E0E8E2'},
+  canvasStageInner:{flexDirection:'row',alignItems:'center',padding:9,minHeight:300},
+  editorSticker:{flex:1,alignSelf:'center',minHeight:220,backgroundColor:'#FFFFFF',elevation:4,borderColor:'#D7E1DA',borderWidth:1,borderRadius:5,overflow:'hidden'},
+  dlabelDock:{backgroundColor:'#FFFFFF',marginTop:10,borderTopWidth:1,borderColor:'#E1EAE4',borderTopLeftRadius:20,borderTopRightRadius:20,overflow:'hidden'},
+  dlabelMainRail:{height:61,backgroundColor:'#FFFFFF',borderTopWidth:0,borderBottomWidth:1,borderColor:'#E8EEEA',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:4},
+  dlabelMainAction:{flex:1,alignItems:'center',justifyContent:'center',paddingVertical:5,gap:3},
+  dlabelMainLabel:{fontSize:8,color:'#65746B',marginTop:2,fontWeight:'800'},
+  dlabelToolRail:{paddingHorizontal:10,paddingVertical:10,flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:3,backgroundColor:'#FBFCFB'},
+  dlabelTool:{width:'24%',alignItems:'center',justifyContent:'center',paddingVertical:8,marginBottom:3},
+  dlabelToolIcon:{width:44,height:42,alignItems:'center',justifyContent:'center',backgroundColor:'#EDF5EF',borderRadius:13,overflow:'hidden'},
+  dlabelToolText:{fontSize:10,color:'#4D6155',marginTop:5,fontWeight:'800'},
+  toolRow:{flexDirection:'row',alignItems:'center',paddingVertical:16,borderTopWidth:1,borderTopColor:'#EDF2EE'},
+  toolIcon:{width:44,textAlign:'center',marginRight:2},
+  section:{backgroundColor:'#FFFFFF',borderRadius:17,padding:16,marginBottom:13,elevation:0,borderWidth:1,borderColor:'#E7ECE9'},
 
 });
