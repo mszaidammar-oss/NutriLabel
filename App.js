@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, TextInput, ScrollView, StyleSheet, Pressable,
-  Alert, ActivityIndicator, Platform, PermissionsAndroid
+  Alert, ActivityIndicator, Platform, PermissionsAndroid, PanResponder
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
@@ -84,13 +84,13 @@ export default function App() {
   const cycleFont = () => setFontFamilies(old=>({...old,[selectedElement]:fontOptions[(fontOptions.findIndex(x=>x.face===(old[selectedElement]||'1'))+1)%fontOptions.length].face}));
 
   const dragStart = useRef(null);
-  const dragHandlers = (key) => ({
-    // Capture the touch before the outer ScrollView can steal the gesture.
-    onStartShouldSetResponderCapture: () => true,
-    onMoveShouldSetResponderCapture: () => true,
-    onStartShouldSetResponder: () => true,
-    onMoveShouldSetResponder: () => true,
-    onResponderGrant: (event) => {
+  const dragHandlers = (key) => PanResponder.create({
+    // PanResponder gives the sticker element its own reliable drag gesture.
+    onStartShouldSetPanResponder: () => true,
+    onStartShouldSetPanResponderCapture: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponderCapture: () => true,
+    onPanResponderGrant: (event) => {
       setSelectedElement(key);
       setSelectedFontKey(key);
       dragStart.current = {
@@ -101,12 +101,12 @@ export default function App() {
         moved: false
       };
     },
-    onResponderMove: (event) => {
+    onPanResponderMove: (event) => {
       const start = dragStart.current;
       if (!start || start.key !== key || lockedElements[key]) return;
       const dx = (event.nativeEvent.pageX - start.x) / 6;
       const dy = (event.nativeEvent.pageY - start.y) / 6;
-      if (Math.abs(dx) + Math.abs(dy) > 0.8) start.moved = true;
+      if (Math.abs(dx) + Math.abs(dy) > 0.25) start.moved = true;
       if (!start.moved) return;
       setElementPositions(old => ({
         ...old,
@@ -116,10 +116,11 @@ export default function App() {
         }
       }));
     },
-    onResponderRelease: () => { dragStart.current = null; },
-    onResponderTerminate: () => { dragStart.current = null; },
-    onResponderTerminationRequest: () => false
-  });
+    onPanResponderRelease: () => { dragStart.current = null; },
+    onPanResponderTerminate: () => { dragStart.current = null; },
+    onPanResponderTerminationRequest: () => false,
+    onShouldBlockNativeResponder: () => true
+  }).panHandlers;
   const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))}));
   const resetFontSize = () => setFontSizes(old => ({...old,[selectedElement]:1}));
 
