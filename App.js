@@ -345,25 +345,24 @@ export default function App() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={!isDraggingElement}>
-      {page === 'home' && <View>
-        <View style={styles.welcomeCard}>
-          <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
-          <Text style={styles.welcomeCopy}>صمّم ملصقاتك الغذائية، رتّبها واطبعها بسهولة.</Text>
-          <View style={styles.heroActions}><Pressable style={styles.heroButton} onPress={() => { setData({...initial,freeDesign:true}); setEditingId(null); setCustomElements([]); setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setLockedElements({}); setFontFamilies({}); setSelectedElement('name'); setShowEditorFields(false); setPage('editor'); }}><Text style={styles.heroButtonText}>＋ ملصق فارغ</Text></Pressable><Pressable style={styles.heroSecondaryButton} onPress={() => { setFileSection('Templates'); setPage('library'); }}><Text style={styles.heroSecondaryText}>استعراض القوالب الجاهزة</Text></Pressable></View>
+      {page === 'home' && <View style={styles.dashboard}>
+        <View style={styles.dashTop}><View><Text style={styles.dashKicker}>WORKSPACE / 01</Text><Text style={styles.dashGreeting}>مساحة عملك</Text></View><View style={styles.dashLogo}><Text style={styles.dashLogoText}>CG</Text></View></View>
+        <View style={styles.dashHero}>
+          <View style={styles.dashHeroTop}><Text style={styles.dashEyebrow}>CALORIES GRAM STUDIO</Text><View style={styles.liveDot}/></View>
+          <Text style={styles.dashHeroTitle}>حوّل بياناتك إلى ملصق جاهز</Text>
+          <Text style={styles.dashHeroCopy}>صمّم، احفظ، واطبع ملصقاتك الغذائية من مكان واحد.</Text>
+          <Pressable style={styles.dashCreate} onPress={() => { setData({...initial,freeDesign:true}); setEditingId(null); setCustomElements([]); setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setLockedElements({}); setFontFamilies({}); setSelectedElement('name'); setShowEditorFields(false); setPage('editor'); }}><Text style={styles.dashCreateText}>＋ إنشاء تصميم جديد</Text><Text style={styles.dashCreateArrow}>↗</Text></Pressable>
         </View>
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}><Text style={styles.statNumber}>{saved.length}</Text><Text style={styles.statLabel}>تصميم محفوظ</Text></View>
-          <View style={styles.statCard}><Text style={styles.statNumber}>{printHistory.length}</Text><Text style={styles.statLabel}>عملية طباعة</Text></View>
+        <View style={styles.dashMetrics}><View style={styles.dashMetric}><Text style={styles.dashMetricValue}>{saved.length}</Text><Text style={styles.dashMetricLabel}>تصميم محفوظ</Text></View><View style={styles.dashMetricDivider}/><View style={styles.dashMetric}><Text style={styles.dashMetricValue}>{printHistory.length}</Text><Text style={styles.dashMetricLabel}>عملية طباعة</Text></View><View style={styles.dashMetricDivider}/><View style={styles.dashMetric}><Text style={[styles.dashMetricValue,{fontSize:16}]}>{connected?'ONLINE':'OFFLINE'}</Text><Text style={styles.dashMetricLabel}>حالة الطابعة</Text></View></View>
+        <View style={styles.dashSectionHead}><Text style={styles.dashSectionTitle}>الأدوات الأساسية</Text><Text style={styles.dashSectionHint}>WORKFLOW</Text></View>
+        <View style={styles.dashActions}>
+          <Pressable style={styles.dashActionPrimary} onPress={()=>setPage('editor')}><Text style={styles.dashActionIcon}>✎</Text><Text style={styles.dashActionTitle}>المحرر</Text><Text style={styles.dashActionSub}>مساحة التصميم والتحرير</Text><Text style={styles.dashActionArrow}>↗</Text></Pressable>
+          <Pressable style={styles.dashAction} onPress={()=>setPage('library')}><Text style={styles.dashActionIcon}>▤</Text><Text style={styles.dashActionTitle}>مكتبة التصاميم</Text><Text style={styles.dashActionSub}>قوالبك وملصقاتك</Text></Pressable>
+          <Pressable style={styles.dashAction} onPress={()=>setPage('printer')}><Text style={styles.dashActionIcon}>▣</Text><Text style={styles.dashActionTitle}>الطابعة</Text><Text style={styles.dashActionSub}>اتصال وإعدادات الطباعة</Text></Pressable>
+          <Pressable style={styles.dashAction} onPress={()=>setPage('tools')}><Text style={styles.dashActionIcon}>⌘</Text><Text style={styles.dashActionTitle}>مركز الأدوات</Text><Text style={styles.dashActionSub}>اختصارات العمل</Text></Pressable>
         </View>
-        <Text style={styles.homeSectionTitle}>الوصول السريع</Text>
-        <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCard} onPress={() => setPage('editor')}><View style={styles.quickIconWrap}><Text style={styles.quickIcon}>✎</Text></View><Text style={styles.quickTitle}>محرر الملصقات</Text><Text style={styles.quickSub}>تصميم ومعاينة</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('library')}><View style={styles.quickIconWrap}><Text style={styles.quickIcon}>▤</Text></View><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>كل الستيكرات المحفوظة</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('printer')}><View style={styles.quickIconWrap}><Text style={styles.quickIcon}>▣</Text></View><Text style={styles.quickTitle}>الطباعة</Text><Text style={styles.quickSub}>{connected ? 'الطابعة متصلة' : 'إعدادات Bluetooth'}</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><View style={styles.quickIconWrap}><Text style={styles.quickIcon}>⚙</Text></View><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
-        </View>
-        <Text style={styles.homeSectionTitle}>آخر التصاميم</Text>
-        {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => openSticker(item)}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
+        <View style={styles.dashSectionHead}><Text style={styles.dashSectionTitle}>أحدث التصاميم</Text><Pressable onPress={()=>setPage('library')}><Text style={styles.dashSeeAll}>عرض المكتبة ←</Text></Pressable></View>
+        {saved.length===0?<View style={styles.dashEmpty}><Text style={styles.dashEmptyIcon}>▧</Text><Text style={styles.dashEmptyTitle}>ابدأ أول مجموعة ملصقات</Text><Text style={styles.dashEmptyCopy}>التصاميم التي تحفظها ستظهر هنا مباشرة.</Text></View>:saved.slice(0,3).map(item=><Pressable key={item.id} style={styles.dashRecent} onPress={()=>openSticker(item)}><View style={styles.dashRecentPreview}><Text style={styles.dashRecentPreviewTitle}>NUTRITION</Text><Text style={styles.dashRecentPreviewLine}>CALORIES  {item.data?.calories||'—'}</Text><Text style={styles.dashRecentPreviewLine}>PROTEIN  {item.data?.protein||'—'}</Text></View><View style={styles.dashRecentInfo}><Text style={styles.dashRecentName}>{item.name||'Untitled label'}</Text><Text style={styles.dashRecentMeta}>{item.data?.labelWidth||50} × {item.data?.labelHeight||40} mm</Text></View><Text style={styles.dashRecentArrow}>↗</Text></Pressable>)}
       </View>}
       {page === 'tools' && <View style={styles.section}>
         <Text style={styles.sectionTitle}>مركز الأدوات</Text>
@@ -542,6 +541,39 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+
+  dashboard:{gap:0,paddingBottom:14},
+  dashTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:18,paddingHorizontal:2},
+  dashKicker:{fontSize:9,color:'#6F9A84',fontWeight:'900',letterSpacing:2},
+  dashGreeting:{fontSize:25,color:'#F0F8F3',fontWeight:'900',marginTop:4,textAlign:'right'},
+  dashLogo:{width:48,height:48,borderRadius:16,backgroundColor:'#163B2B',borderWidth:1,borderColor:'#347553',alignItems:'center',justifyContent:'center'},
+  dashLogoText:{fontSize:17,color:'#9BE9BE',fontWeight:'900',letterSpacing:1},
+  dashHero:{backgroundColor:'#10271F',borderWidth:1,borderColor:'#28553D',borderRadius:24,padding:20,marginBottom:12,overflow:'hidden'},
+  dashHeroTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  dashEyebrow:{fontSize:9,color:'#8CE8B8',fontWeight:'900',letterSpacing:1.5},
+  liveDot:{width:8,height:8,borderRadius:4,backgroundColor:'#36D995'},
+  dashHeroTitle:{fontSize:23,color:'#FFFFFF',fontWeight:'900',textAlign:'right',marginTop:22,lineHeight:32},
+  dashHeroCopy:{fontSize:12,color:'#B6D4C2',textAlign:'right',marginTop:8,lineHeight:20},
+  dashCreate:{marginTop:19,backgroundColor:'#8CE8B8',borderRadius:13,paddingHorizontal:15,paddingVertical:13,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  dashCreateText:{fontSize:13,color:'#073C27',fontWeight:'900'},dashCreateArrow:{fontSize:19,color:'#073C27',fontWeight:'900'},
+  dashMetrics:{backgroundColor:'#111C19',borderWidth:1,borderColor:'#263B33',borderRadius:17,paddingVertical:15,paddingHorizontal:8,flexDirection:'row',alignItems:'center',justifyContent:'space-around',marginBottom:23},
+  dashMetric:{flex:1,alignItems:'center',gap:5},dashMetricValue:{fontSize:23,color:'#9BE9BE',fontWeight:'900'},dashMetricLabel:{fontSize:9,color:'#91A99D',fontWeight:'700'},
+  dashMetricDivider:{width:1,height:31,backgroundColor:'#2A4237'},
+  dashSectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:11,marginTop:3},
+  dashSectionTitle:{fontSize:16,color:'#EDF7F0',fontWeight:'900',textAlign:'right'},dashSectionHint:{fontSize:9,color:'#638875',fontWeight:'900',letterSpacing:1.5},dashSeeAll:{fontSize:11,color:'#8CE8B8',fontWeight:'800'},
+  dashActions:{flexDirection:'row',flexWrap:'wrap',gap:10,marginBottom:22},
+  dashAction:{width:'48%',minHeight:112,backgroundColor:'#111C19',borderWidth:1,borderColor:'#293F34',borderRadius:18,padding:14,justifyContent:'space-between'},
+  dashActionPrimary:{width:'48%',minHeight:112,backgroundColor:'#173A2B',borderWidth:1,borderColor:'#3B7956',borderRadius:18,padding:14,justifyContent:'space-between'},
+  dashActionIcon:{fontSize:22,color:'#8CE8B8',fontWeight:'900'},dashActionTitle:{fontSize:13,color:'#F0F7F2',fontWeight:'900',textAlign:'right',marginTop:8},
+  dashActionSub:{fontSize:10,color:'#8EA99A',textAlign:'right',marginTop:3},dashActionArrow:{position:'absolute',left:13,top:13,color:'#8CE8B8',fontSize:17},
+  dashEmpty:{alignItems:'center',padding:23,borderRadius:18,borderWidth:1,borderColor:'#293F34',borderStyle:'dashed',backgroundColor:'#101A17'},
+  dashEmptyIcon:{fontSize:27,color:'#68977C'},dashEmptyTitle:{fontSize:13,color:'#E6F2EA',fontWeight:'900',marginTop:9},dashEmptyCopy:{fontSize:10,color:'#82998B',marginTop:5},
+  dashRecent:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#111C19',borderWidth:1,borderColor:'#293F34',borderRadius:15,padding:10,marginBottom:8},
+  dashRecentPreview:{width:76,height:68,backgroundColor:'#FFFFFF',padding:6,justifyContent:'center',borderRadius:5},
+  dashRecentPreviewTitle:{fontSize:7,color:'#111',fontWeight:'900',textAlign:'center',marginBottom:4},dashRecentPreviewLine:{fontSize:6,color:'#222',fontWeight:'700'},
+  dashRecentInfo:{flex:1},dashRecentName:{fontSize:13,color:'#EDF7F0',fontWeight:'800',textAlign:'right'},dashRecentMeta:{fontSize:10,color:'#81988A',textAlign:'right',marginTop:5},
+  dashRecentArrow:{fontSize:18,color:'#8CE8B8',paddingHorizontal:5},
+
   filesPage:{backgroundColor:'#0B1110',marginHorizontal:-18,marginTop:-18,minHeight:780,paddingHorizontal:22,paddingBottom:90},
 
   templateCard:{minHeight:124,flexDirection:'row',alignItems:'center',backgroundColor:'#111C19',borderWidth:1,borderColor:'#263B33',borderRadius:14,padding:10,marginBottom:10},
