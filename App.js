@@ -302,7 +302,7 @@ export default function App() {
       return;
     }
     if (!ready) {
-      Alert.alert('بيانات ناقصة', 'اكتب اسم المنتج قبل الطباعة.');
+      Alert.alert('التصميم فارغ', data.freeDesign ? 'أضف نصاً أو عنصراً قبل الطباعة.' : 'اكتب اسم المنتج قبل الطباعة.');
       return;
     }
     setBusy(true);
@@ -333,7 +333,7 @@ export default function App() {
         <View style={styles.welcomeCard}>
           <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
           <Text style={styles.welcomeCopy}>صمّم ملصقاتك الغذائية، رتّبها واطبعها بسهولة.</Text>
-          <View style={styles.heroActions}><Pressable style={styles.heroButton} onPress={() => { setData(initial); setEditingId(null); setCustomElements([]); setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setLockedElements({}); setFontFamilies({}); setSelectedElement('name'); setShowEditorFields(false); setPage('editor'); }}><Text style={styles.heroButtonText}>＋ ملصق فارغ</Text></Pressable><Pressable style={styles.heroSecondaryButton} onPress={() => { setFileSection('Templates'); setPage('library'); }}><Text style={styles.heroSecondaryText}>استعراض القوالب الجاهزة</Text></Pressable></View>
+          <View style={styles.heroActions}><Pressable style={styles.heroButton} onPress={() => { setData({...initial,freeDesign:true}); setEditingId(null); setCustomElements([]); setElementPositions(initialPositions); setFontSizes({name:1,weight:1,calories:1,carbs:1,protein:1,fat:1,fiber:1}); setLockedElements({}); setFontFamilies({}); setSelectedElement('name'); setShowEditorFields(false); setPage('editor'); }}><Text style={styles.heroButtonText}>＋ ملصق فارغ</Text></Pressable><Pressable style={styles.heroSecondaryButton} onPress={() => { setFileSection('Templates'); setPage('library'); }}><Text style={styles.heroSecondaryText}>استعراض القوالب الجاهزة</Text></Pressable></View>
         </View>
         <View style={styles.statsRow}>
           <View style={styles.statCard}><Text style={styles.statNumber}>{saved.length}</Text><Text style={styles.statLabel}>تصميم محفوظ</Text></View>
@@ -369,11 +369,13 @@ export default function App() {
           <View style={styles.canvasStageInner}>
             <View style={styles.rulerSide}><Text style={styles.rulerVertical}>{'0\n10\n20\n30\n40'}</Text></View>
             <View style={[styles.sticker,styles.editorSticker,{aspectRatio:(Number(data.labelWidth)||50)/(Number(data.labelHeight)||40),padding:10*Math.min((Number(data.labelWidth)||50)/50,(Number(data.labelHeight)||40)/40)}]}>
+              {!data.freeDesign && <>
               <Pressable {...dragHandlers('name')} style={[styles.canvasElement,selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text numberOfLines={2} style={[styles.stickerName,{fontSize:18*fontSizes.name}]}>{data.name||'اسم المنتج'}</Text></Pressable>
               <View style={styles.rule}/>
               {[
                 ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
               ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
+              </>}
               {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPressIn={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6}]}]}>
                 {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:'700',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
               </Pressable>)}
