@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, TextInput, ScrollView, StyleSheet, Pressable,
-  Alert, ActivityIndicator, Platform, PermissionsAndroid, PanResponder
+  Alert, ActivityIndicator, Platform, PermissionsAndroid
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
@@ -84,50 +84,56 @@ export default function App() {
   const selectedFontName = fontOptions.find(x=>x.face===(fontFamilies[selectedElement]||'1'))?.label || 'عادي';
   const cycleFont = () => setFontFamilies(old=>({...old,[selectedElement]:fontOptions[(fontOptions.findIndex(x=>x.face===(old[selectedElement]||'1'))+1)%fontOptions.length].face}));
 
-  const dragStart = useRef(null);
-  // Keep the latest values available without rebuilding active responders on every render.
+  // Use native touch events for direct manipulation. PanResponder was losing
+  // the gesture race against the enclosing ScrollView on some Android devices.
+  const touchStart = useRef(null);
   const positionsRef = useRef(elementPositions);
   const locksRef = useRef(lockedElements);
   positionsRef.current = elementPositions;
   locksRef.current = lockedElements;
-  const dragResponders = useRef({});
-  const dragHandlers = (key) => {
-    if (!dragResponders.current[key]) {
-      dragResponders.current[key] = PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onStartShouldSetPanResponderCapture: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponderCapture: () => true,
-        onPanResponderGrant: () => {
-          setSelectedElement(key);
-          setSelectedFontKey(key);
-          setIsDraggingElement(true);
-          dragStart.current = {
-            key,
-            origin: { ...(positionsRef.current[key] || { x: 0, y: 0 }) }
-          };
-        },
-        onPanResponderMove: (_event, gestureState) => {
-          const start = dragStart.current;
-          if (!start || start.key !== key || locksRef.current[key]) return;
-          const dx = gestureState.dx / 6;
-          const dy = gestureState.dy / 6;
-          setElementPositions(old => ({
-            ...old,
-            [key]: {
-              x: Math.max(-30, Math.min(30, start.origin.x + dx)),
-              y: Math.max(-22, Math.min(22, start.origin.y + dy))
-            }
-          }));
-        },
-        onPanResponderRelease: () => { dragStart.current = null; setIsDraggingElement(false); },
-        onPanResponderTerminate: () => { dragStart.current = null; setIsDraggingElement(false); },
-        onPanResponderTerminationRequest: () => false,
-        onShouldBlockNativeResponder: () => true
-      });
+  const dragHandlers = (key) => ({
+    onTouchStart: (event) => {
+      const native = event.nativeEvent;
+      const touch = native.touches && native.touches[0] ? native.touches[0] : native;
+      setSelectedElement(key);
+      setSelectedFontKey(key);
+      if (locksRef.current[key]) return;
+      touchStart.current = {
+        key,
+        pageX: touch.pageX,
+        pageY: touch.pageY,
+        origin: { ...(positionsRef.current[key] || { x: 0, y: 0 }) }
+      };
+      setIsDraggingElement(true);
+    },
+    onTouchMove: (event) => {
+      const start = touchStart.current;
+      if (!start || start.key !== key || locksRef.current[key]) return;
+      const native = event.nativeEvent;
+      const touch = native.touches && native.touches[0] ? native.touches[0] : native;
+      const dx = (touch.pageX - start.pageX) / 6;
+      const dy = (touch.pageY - start.pageY) / 6;
+      setElementPositions(old => ({
+        ...old,
+        [key]: {
+          x: Math.max(-30, Math.min(30, start.origin.x + dx)),
+          y: Math.max(-22, Math.min(22, start.origin.y + dy))
+        }
+      }));
+    },
+    onTouchEnd: () => {
+      if (touchStart.current && touchStart.current.key === key) {
+        touchStart.current = null;
+        setIsDraggingElement(false);
+      }
+    },
+    onTouchCancel: () => {
+      if (touchStart.current && touchStart.current.key === key) {
+        touchStart.current = null;
+        setIsDraggingElement(false);
+      }
     }
-    return dragResponders.current[key].panHandlers;
-  };
+  });
   const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))}));
   const resetFontSize = () => setFontSizes(old => ({...old,[selectedElement]:1}));
 
@@ -594,7 +600,7 @@ const styles = StyleSheet.create({
   moveControls:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,marginTop:12,paddingTop:12,borderTopWidth:1,borderColor:'#263B33',flexWrap:'wrap'},moveCaption:{fontSize:10,color:'#91A99D',marginRight:5},moveKey:{width:34,height:32,borderRadius:9,backgroundColor:'#1D3029',alignItems:'center',justifyContent:'center'},moveKeyText:{fontSize:17,color:'#8CE8B8'},moveReset:{paddingHorizontal:10,paddingVertical:8,borderRadius:9,backgroundColor:'#263B33'},moveResetText:{fontSize:10,color:'#C4D8CC'},
   toolShelf:{backgroundColor:'#111C19',marginTop:12,marginHorizontal:10,paddingHorizontal:14,paddingTop:15,paddingBottom:12,borderWidth:1,borderColor:'#263B33',borderRadius:18},toolShelfTitle:{fontSize:13,color:'#EAF4EE',fontWeight:'900',textAlign:'right',marginBottom:10},
   editorToolsGrid:{backgroundColor:'transparent',flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},editorTool:{width:'24%',alignItems:'center',paddingVertical:9,marginBottom:5},editorToolIcon:{width:54,height:52,textAlign:'center',textAlignVertical:'center',backgroundColor:'#1A2A24',borderWidth:1,borderColor:'#2B463A',borderRadius:15,fontSize:25,color:'#9BE9BE',overflow:'hidden'},editorToolLabel:{fontSize:10,color:'#B7C9BF',marginTop:6},
-  customCanvasItem:{alignSelf:'flex-start',padding:3,minHeight:8},emojiGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'},emojiButton:{padding:9,margin:3,backgroundColor:'#F0F8F2',borderRadius:10},emojiText:{fontSize:27},
+  customCanvasItem:{alignSelf:'flex-start',padding:8,minHeight:28,minWidth:28,justifyContent:'center'},emojiGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'},emojiButton:{padding:9,margin:3,backgroundColor:'#F0F8F2',borderRadius:10},emojiText:{fontSize:27},
   fieldsToggle:{alignItems:'center',paddingVertical:12,marginTop:8,borderTopWidth:1,borderColor:'#263B33'},fieldsToggleText:{fontSize:12,color:'#8CE8B8',fontWeight:'800'},
   editorFieldsPanel:{backgroundColor:'#111C19',padding:15,marginTop:12,marginHorizontal:10,borderWidth:1,borderColor:'#263B33',borderRadius:17},editorFontPanel:{backgroundColor:'#111C19',padding:14,marginTop:12,borderRadius:16},editorFontTitle:{fontSize:13,color:'#EAF4EE',fontWeight:'800',textAlign:'center'},editorFontValue:{fontSize:16,color:'#EAF4EE',fontWeight:'800',alignSelf:'center',minWidth:42,textAlign:'center'},resetFontText:{color:'#FFFFFF',fontSize:12,fontWeight:'800'},
   editorBottomBar:{backgroundColor:'#111C19',marginTop:10,paddingVertical:10,paddingHorizontal:28,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},bottomTool:{alignItems:'center',minWidth:75},bottomToolIcon:{fontSize:23,color:'#A7EBC8'},bottomToolText:{fontSize:10,color:'#A8BDB2',marginTop:3},printCircle:{width:56,height:56,borderRadius:28,backgroundColor:'#087A43',alignItems:'center',justifyContent:'center',elevation:3},printCircleText:{fontSize:25,color:'#FFFFFF'},
