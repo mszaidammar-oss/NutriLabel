@@ -18,7 +18,7 @@ def iter_foods(payload):
     if isinstance(payload, list):
         yield from payload
     elif isinstance(payload, dict):
-        for key in ("FoundationFoods", "SurveyFoods", "BrandedFoods", "foods"):
+        for key in ("FoundationFoods", "SRLegacyFoods", "SurveyFoods", "BrandedFoods", "foods"):
             value = payload.get(key)
             if isinstance(value, list):
                 yield from value
