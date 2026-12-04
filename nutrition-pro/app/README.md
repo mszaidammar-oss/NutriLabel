@@ -34,4 +34,4 @@ Dataset downloads: https://fdc.nal.usda.gov/download-datasets/
 - Fiber is displayed separately and is not added again to total carbohydrate.
 
 ## Tests
-Run `npm test` for deterministic calculator regression tests. The CI workflow also validates the Android JavaScript bundle, installs the required Android SDK platform/build tools, and compiles the native APK.
+Run `npm test` for deterministic calculator regression tests. The CI workflow validates the Android JavaScript bundle, installs the required Android SDK platform/build tools, and compiles the native APK using the pinned Expo SDK.
