@@ -379,24 +379,6 @@ export default function App() {
           <Pressable style={styles.topIcon} onPress={()=>setPage('printer')}><Text style={styles.topIconText}>⋮</Text></Pressable>
         </View>
         <View style={styles.editorWorkspaceHead}><Text style={styles.workspaceCaption}>مساحة التصميم</Text><Text style={styles.workspaceHelp}>اضغط على العنصر لتحديده واسحبه لتغيير مكانه</Text></View>
-        <View style={styles.canvasStage}>
-          <View style={styles.canvasRulerTop}><Text style={styles.rulerText}>0　　　10　　　20　　　30　　　40　　　50 mm</Text></View>
-          <View style={styles.canvasStageInner}>
-            <View style={styles.rulerSide}><Text style={styles.rulerVertical}>{'0\n10\n20\n30\n40'}</Text></View>
-            <View style={[styles.sticker,styles.editorSticker,{aspectRatio:(Number(data.labelWidth)||50)/(Number(data.labelHeight)||40),padding:10*Math.min((Number(data.labelWidth)||50)/50,(Number(data.labelHeight)||40)/40)}]}>
-              {!data.freeDesign && <>
-              <Pressable {...dragHandlers('name')} style={[styles.canvasElement,selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text numberOfLines={2} style={[styles.stickerName,{fontSize:18*fontSizes.name}]}>{data.name||'اسم المنتج'}</Text></Pressable>
-              <View style={styles.rule}/>
-              {[
-                ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
-              ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
-              </>}
-              {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPressIn={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} hitSlop={12} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6}]}]}>
-                {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:'700',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
-              </Pressable>)}
-            </View>
-          </View>
-        </View>
         <View style={styles.selectionPanel}>
           <View style={styles.selectionHeading}><Text style={styles.selectionTitle}>العنصر المحدد</Text><Text style={styles.selectionName}>{selectedCustom?(selectedCustom.type==='line'?'خط':selectedCustom.type==='emoji'?'إيموجي':'عنصر مضاف'):({name:'اسم المنتج',weight:'WEIGHT',calories:'CALORIES',carbs:'CARB',protein:'PROTEIN',fat:'FAT',fiber:'FIBER'})[selectedElement]}</Text></View>
           <View style={styles.selectionActions}>
@@ -416,6 +398,25 @@ export default function App() {
             <Pressable style={styles.moveReset} onPress={()=>{setElementPositions(old=>({...old,[selectedElement]:{x:0,y:0}}));resetFontSize();}}><Text style={styles.moveResetText}>إعادة ضبط</Text></Pressable>
           </View>
           {selectedCustom?.type==='text'&&<TextInput style={styles.input} value={selectedCustom.text} onChangeText={value=>setCustomElements(old=>old.map(item=>item.id===selectedElement?{...item,text:value}:item))} textAlign="right" placeholder="تعديل النص المحدد"/>}
+        </View>
+
+        <View style={styles.canvasStage}>
+          <View style={styles.canvasRulerTop}><Text style={styles.rulerText}>0　　　10　　　20　　　30　　　40　　　50 mm</Text></View>
+          <View style={styles.canvasStageInner}>
+            <View style={styles.rulerSide}><Text style={styles.rulerVertical}>{'0\n10\n20\n30\n40'}</Text></View>
+            <View style={[styles.sticker,styles.editorSticker,{aspectRatio:(Number(data.labelWidth)||50)/(Number(data.labelHeight)||40),padding:10*Math.min((Number(data.labelWidth)||50)/50,(Number(data.labelHeight)||40)/40)}]}>
+              {!data.freeDesign && <>
+              <Pressable {...dragHandlers('name')} style={[styles.canvasElement,selectedElement==='name'&&styles.selectedPreview,{transform:[{translateX:(elementPositions.name?.x||0)*6},{translateY:(elementPositions.name?.y||0)*6}]}]}><Text numberOfLines={2} style={[styles.stickerName,{fontSize:18*fontSizes.name}]}>{data.name||'اسم المنتج'}</Text></Pressable>
+              <View style={styles.rule}/>
+              {[
+                ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
+              ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
+              </>}
+              {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPressIn={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} hitSlop={12} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6}]}]}>
+                {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:'700',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
+              </Pressable>)}
+            </View>
+          </View>
         </View>
         <View style={styles.toolShelf}>
           <Text style={styles.toolShelfTitle}>إضافة إلى الملصق</Text>
@@ -620,13 +621,13 @@ const styles = StyleSheet.create({
   topIcon:{width:44,height:44,alignItems:'center',justifyContent:'center',backgroundColor:'#1A3027',borderWidth:1,borderColor:'#315344',borderRadius:15,marginHorizontal:4,elevation:2},topIconText:{fontSize:22,color:'#9BE9BE',fontWeight:'800'}, 
   editorTitle:{fontSize:17,color:'#F3F8F5',fontWeight:'800',letterSpacing:0.2},editorSubtitle:{fontSize:11,color:'#8FA99C',marginTop:3},
   editorWorkspaceHead:{paddingHorizontal:17,paddingTop:17,paddingBottom:11,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},workspaceCaption:{fontSize:14,color:'#EAF4EE',fontWeight:'900'},workspaceHelp:{fontSize:10,color:'#81988C'},
-  canvasStage:{backgroundColor:'#111C19',marginHorizontal:10,borderRadius:19,paddingBottom:12,borderWidth:1,borderColor:'#263B33',overflow:'hidden'},
+  canvasStage:{backgroundColor:'#111C19',marginHorizontal:10,borderRadius:19,paddingBottom:12,borderWidth:1,borderColor:'#315344',overflow:'hidden',elevation:4},
   canvasRulerTop:{height:34,justifyContent:'center',paddingLeft:14,borderBottomWidth:1,borderColor:'#263B33'},rulerText:{fontSize:10,color:'#789286'},
   canvasStageInner:{flexDirection:'row',alignItems:'center',padding:12,minHeight:320},rulerSide:{width:22,alignItems:'center',justifyContent:'center'},rulerVertical:{fontSize:9,color:'#789286',lineHeight:45,textAlign:'center'},
   editorSticker:{flex:1,alignSelf:'center',minHeight:220,backgroundColor:'#FFFFFF',elevation:7,borderColor:'#75DDA8',borderWidth:1.5,borderRadius:8,overflow:'hidden'},
   canvasElement:{width:'100%',alignItems:'stretch',paddingVertical:2},selectedPreview:{backgroundColor:'#E2F8EC',borderWidth:1.5,borderColor:'#36D995',borderRadius:5},
   canvasHint:{fontSize:11,color:'#737373',textAlign:'center',paddingVertical:10},
-  selectionPanel:{backgroundColor:'#111C19',marginTop:12,marginHorizontal:10,paddingHorizontal:14,paddingVertical:14,borderWidth:1,borderColor:'#263B33',borderRadius:18},
+  selectionPanel:{backgroundColor:'#111C19',marginTop:8,marginBottom:12,marginHorizontal:10,paddingHorizontal:14,paddingVertical:14,borderWidth:1,borderColor:'#315344',borderRadius:18},
   selectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:10},selectionTitle:{fontSize:12,color:'#91A99D'},selectionName:{fontSize:13,color:'#8CE8B8',fontWeight:'900'},
   selectionActions:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},selectionAction:{alignItems:'center',flex:1,paddingVertical:5},selectionActionIcon:{fontSize:21,color:'#A7EBC8',fontWeight:'800'},selectionActionText:{fontSize:10,color:'#A8BDB2',marginTop:4},
   moveControls:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,marginTop:12,paddingTop:12,borderTopWidth:1,borderColor:'#263B33',flexWrap:'wrap'},moveCaption:{fontSize:10,color:'#91A99D',marginRight:5},moveKey:{width:34,height:32,borderRadius:9,backgroundColor:'#1D3029',alignItems:'center',justifyContent:'center'},moveKeyText:{fontSize:17,color:'#8CE8B8'},moveReset:{paddingHorizontal:10,paddingVertical:8,borderRadius:9,backgroundColor:'#263B33'},moveResetText:{fontSize:10,color:'#C4D8CC'},
