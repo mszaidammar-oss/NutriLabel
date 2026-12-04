@@ -357,10 +357,10 @@ export default function App() {
         </View>
         <Text style={styles.homeSectionTitle}>الوصول السريع</Text>
         <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCard} onPress={() => setPage('editor')}><Text style={styles.quickIcon}>✎</Text><Text style={styles.quickTitle}>محرر الملصقات</Text><Text style={styles.quickSub}>تصميم ومعاينة</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('library')}><Text style={styles.quickIcon}>▤</Text><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>كل الستيكرات المحفوظة</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('printer')}><Text style={styles.quickIcon}>▣</Text><Text style={styles.quickTitle}>الطباعة</Text><Text style={styles.quickSub}>{connected ? 'الطابعة متصلة' : 'إعدادات Bluetooth'}</Text></Pressable>
-          <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><Text style={styles.quickIcon}>⌘</Text><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('editor')}><View style={styles.quickIconWrap}><Text style={styles.quickIcon}>✎</Text></View><Text style={styles.quickTitle}>محرر الملصقات</Text><Text style={styles.quickSub}>تصميم ومعاينة</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('library')}><View style={styles.quickIconWrap}><Text style={styles.quickIcon}>▤</Text></View><Text style={styles.quickTitle}>مكتبتي</Text><Text style={styles.quickSub}>كل الستيكرات المحفوظة</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('printer')}><View style={styles.quickIconWrap}><Text style={styles.quickIcon}>▣</Text></View><Text style={styles.quickTitle}>الطباعة</Text><Text style={styles.quickSub}>{connected ? 'الطابعة متصلة' : 'إعدادات Bluetooth'}</Text></Pressable>
+          <Pressable style={styles.quickCard} onPress={() => setPage('tools')}><View style={styles.quickIconWrap}><Text style={styles.quickIcon}>⚙</Text></View><Text style={styles.quickTitle}>الأدوات</Text><Text style={styles.quickSub}>مركز الأدوات</Text></Pressable>
         </View>
         <Text style={styles.homeSectionTitle}>آخر التصاميم</Text>
         {saved.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>مكتبتك بانتظار أول تصميم</Text><Text style={styles.muted}>احفظ أول ملصق لتجده هنا بسرعة.</Text></View> : saved.slice(0,3).map(item => <Pressable key={item.id} style={styles.recentCard} onPress={() => openSticker(item)}><View style={styles.recentMark}><Text style={styles.recentMarkText}>CG</Text></View><View style={styles.recentInfo}><Text style={styles.deviceName}>{item.name}</Text><Text style={styles.deviceAddress}>فتح التصميم وتعديله</Text></View><Text style={styles.recentArrow}>‹</Text></Pressable>)}
@@ -534,7 +534,7 @@ export default function App() {
       </>}
       {page !== 'editor' && <View style={styles.bottomNav}>
         {[['home','⌂','Home'],['library','▤','Files'],['printer','♙','My']].map(([key,icon,label])=><Pressable key={key} style={styles.navItem} onPress={()=>setPage(key)}>
-          <Text style={[styles.navIcon,page===key&&styles.navActive]}>{icon}</Text><Text style={[styles.navLabel,page===key&&styles.navActive]}>{label}</Text>
+          <View style={[styles.navIconWrap,page===key&&styles.navIconWrapActive]}><Text style={[styles.navIcon,page===key&&styles.navActive]}>{icon}</Text></View><Text style={[styles.navLabel,page===key&&styles.navActive]}>{label}</Text>
         </Pressable>)}
       </View>}
     </ScrollView>
@@ -585,7 +585,7 @@ const styles = StyleSheet.create({
 
   editorWorkspace:{backgroundColor:'#0B1110',marginHorizontal:-18,marginTop:-18,paddingBottom:22,minHeight:760},
   editorTopbar:{height:68,backgroundColor:'#101A18',flexDirection:'row',alignItems:'center',paddingHorizontal:12,borderBottomWidth:1,borderBottomColor:'#20332D'},
-  topIcon:{width:42,height:44,alignItems:'center',justifyContent:'center',backgroundColor:'#172622',borderRadius:13,marginHorizontal:3},topIconText:{fontSize:25,color:'#8CE8B8'},
+  topIcon:{width:44,height:44,alignItems:'center',justifyContent:'center',backgroundColor:'#1A3027',borderWidth:1,borderColor:'#315344',borderRadius:15,marginHorizontal:4,elevation:2},topIconText:{fontSize:22,color:'#9BE9BE',fontWeight:'800'}, 
   editorTitle:{fontSize:17,color:'#F3F8F5',fontWeight:'800',letterSpacing:0.2},editorSubtitle:{fontSize:11,color:'#8FA99C',marginTop:3},
   editorWorkspaceHead:{paddingHorizontal:17,paddingTop:17,paddingBottom:11,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},workspaceCaption:{fontSize:14,color:'#EAF4EE',fontWeight:'900'},workspaceHelp:{fontSize:10,color:'#81988C'},
   canvasStage:{backgroundColor:'#111C19',marginHorizontal:10,borderRadius:19,paddingBottom:12,borderWidth:1,borderColor:'#263B33',overflow:'hidden'},
@@ -599,7 +599,7 @@ const styles = StyleSheet.create({
   selectionActions:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},selectionAction:{alignItems:'center',flex:1,paddingVertical:5},selectionActionIcon:{fontSize:21,color:'#A7EBC8',fontWeight:'800'},selectionActionText:{fontSize:10,color:'#A8BDB2',marginTop:4},
   moveControls:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,marginTop:12,paddingTop:12,borderTopWidth:1,borderColor:'#263B33',flexWrap:'wrap'},moveCaption:{fontSize:10,color:'#91A99D',marginRight:5},moveKey:{width:34,height:32,borderRadius:9,backgroundColor:'#1D3029',alignItems:'center',justifyContent:'center'},moveKeyText:{fontSize:17,color:'#8CE8B8'},moveReset:{paddingHorizontal:10,paddingVertical:8,borderRadius:9,backgroundColor:'#263B33'},moveResetText:{fontSize:10,color:'#C4D8CC'},
   toolShelf:{backgroundColor:'#111C19',marginTop:12,marginHorizontal:10,paddingHorizontal:14,paddingTop:15,paddingBottom:12,borderWidth:1,borderColor:'#263B33',borderRadius:18},toolShelfTitle:{fontSize:13,color:'#EAF4EE',fontWeight:'900',textAlign:'right',marginBottom:10},
-  editorToolsGrid:{backgroundColor:'transparent',flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},editorTool:{width:'24%',alignItems:'center',paddingVertical:9,marginBottom:5},editorToolIcon:{width:54,height:52,textAlign:'center',textAlignVertical:'center',backgroundColor:'#1A2A24',borderWidth:1,borderColor:'#2B463A',borderRadius:15,fontSize:25,color:'#9BE9BE',overflow:'hidden'},editorToolLabel:{fontSize:10,color:'#B7C9BF',marginTop:6},
+  editorToolsGrid:{backgroundColor:'transparent',flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},editorTool:{width:'24%',alignItems:'center',paddingVertical:9,marginBottom:5},editorToolIcon:{width:54,height:52,textAlign:'center',textAlignVertical:'center',backgroundColor:'#1A3027',borderWidth:1,borderColor:'#315344',borderRadius:17,fontSize:25,color:'#9BE9BE',overflow:'hidden'},editorToolLabel:{fontSize:10,color:'#C2D4CA',marginTop:7,fontWeight:'700'},
   customCanvasItem:{alignSelf:'flex-start',padding:8,minHeight:28,minWidth:28,justifyContent:'center'},emojiGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'},emojiButton:{padding:9,margin:3,backgroundColor:'#F0F8F2',borderRadius:10},emojiText:{fontSize:27},
   fieldsToggle:{alignItems:'center',paddingVertical:12,marginTop:8,borderTopWidth:1,borderColor:'#263B33'},fieldsToggleText:{fontSize:12,color:'#8CE8B8',fontWeight:'800'},
   editorFieldsPanel:{backgroundColor:'#111C19',padding:15,marginTop:12,marginHorizontal:10,borderWidth:1,borderColor:'#263B33',borderRadius:17},editorFontPanel:{backgroundColor:'#111C19',padding:14,marginTop:12,borderRadius:16},editorFontTitle:{fontSize:13,color:'#EAF4EE',fontWeight:'800',textAlign:'center'},editorFontValue:{fontSize:16,color:'#EAF4EE',fontWeight:'800',alignSelf:'center',minWidth:42,textAlign:'center'},resetFontText:{color:'#FFFFFF',fontSize:12,fontWeight:'800'},
@@ -678,7 +678,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   printText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900' },
   footer: { color: '#98A49D', textAlign: 'center', marginTop: 18, fontSize: 11 },
-  welcomeCard: { backgroundColor: '#087A43', borderRadius: 26, padding: 22, marginBottom: 14, overflow: 'hidden', borderWidth:1, borderColor:'#1B9B69' },
+  welcomeCard: { backgroundColor: '#10271F', borderRadius: 26, padding: 22, marginBottom: 16, overflow: 'hidden', borderWidth:1, borderColor:'#315B45', elevation:4 }, 
   welcomeEyebrow: { color: '#C9F0D8', textAlign: 'right', fontSize: 13, fontWeight: '700' },
   welcomeTitle: { color: '#FFFFFF', textAlign: 'right', fontSize: 27, fontWeight: '900', marginTop: 5 },
   welcomeCopy: { color: '#E0F4E7', textAlign: 'right', fontSize: 13, marginTop: 8, lineHeight: 21 },
@@ -691,7 +691,9 @@ const styles = StyleSheet.create({
   homeSectionTitle: { color: '#8CE8B8', fontSize: 17, fontWeight: '900', textAlign: 'right', marginBottom: 10, marginTop: 4 },
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 },
   quickCard: { width: '48%', backgroundColor: '#111C19', borderWidth:1,borderColor:'#263B33', borderRadius: 19, padding: 16, minHeight: 118 },
-  quickIcon: { color: '#8CE8B8', fontSize: 25, textAlign: 'right', fontWeight: '900' },
+  quickIconWrap:{width:48,height:48,borderRadius:16,backgroundColor:'#1B342A',borderWidth:1,borderColor:'#315644',alignItems:'center',justifyContent:'center',marginBottom:2},
+  quickIcon: { color: '#9BE9BE', fontSize: 25, textAlign: 'center', fontWeight: '900' },
+  quickCard: { width: '48%', backgroundColor: '#111C19', borderWidth:1,borderColor:'#2B4238', borderRadius: 20, padding: 16, minHeight: 132, justifyContent:'space-between', elevation:2 }, 
   quickTitle: { color: '#EAF4EE', fontWeight: '900', textAlign: 'right', marginTop: 9, fontSize: 14 },
   quickSub: { color: '#89958E', textAlign: 'right', fontSize: 11, marginTop: 4 },
   emptyCard: { backgroundColor: '#111C19',borderWidth:1,borderColor:'#263B33', borderRadius: 16, padding: 18, alignItems: 'center' },
@@ -701,8 +703,10 @@ const styles = StyleSheet.create({
   recentMarkText: { color: '#8CE8B8', fontWeight: '900' },
   recentInfo: { flex: 1, marginHorizontal: 12 },
   recentArrow: { color: '#8CE8B8', fontSize: 26, fontWeight: '900' },
-  bottomNav: { flexDirection: 'row', backgroundColor: '#111C19', borderWidth:1, borderColor:'#263B33', borderRadius: 18, paddingVertical: 10, marginTop: 14, elevation: 4, justifyContent: 'space-around' },
-  navItem: { flex: 1, alignItems: 'center', paddingVertical: 4 },
+  bottomNav: { flexDirection: 'row', backgroundColor: '#101A17', borderWidth:1, borderColor:'#2B4238', borderRadius: 22, paddingVertical: 10, paddingHorizontal:6, marginTop: 18, elevation: 5, justifyContent: 'space-around' }, 
+  navItem: { flex: 1, alignItems: 'center', paddingVertical: 4, gap:3 },
+  navIconWrap:{width:48,height:32,borderRadius:12,alignItems:'center',justifyContent:'center'},
+  navIconWrapActive:{backgroundColor:'#1B382B'}, 
   navIcon: { color: '#82968B', fontSize: 21, fontWeight: '800' },
   navLabel: { color: '#82968B', fontSize: 10, marginTop: 3, fontWeight: '700' },
   navActive: { color: '#36D995' },
