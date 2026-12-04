@@ -23,8 +23,8 @@ function calculateIngredient(food, weightG) {
 }
 
 function sumNullable(values) {
-  const present = values.filter(v => v !== null && v !== undefined);
-  return present.length ? present.reduce((sum, v) => sum + v, 0) : null;
+  if (!values.length || values.some(v => v === null || v === undefined)) return null;
+  return values.reduce((sum, v) => sum + v, 0);
 }
 
 function calculateRecipe(items, finishedYieldG = null, servings = null) {
