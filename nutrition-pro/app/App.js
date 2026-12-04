@@ -38,6 +38,7 @@ export default function App() {
   const [tab, setTab] = useState('home');
   const [ready, setReady] = useState(false);
   const [foodRows, setFoodRows] = useState([]);
+  const [ingredientRows, setIngredientRows] = useState([]);
   const [foodQuery, setFoodQuery] = useState('');
   const [recipeName, setRecipeName] = useState('');
   const [ingredientQuery, setIngredientQuery] = useState('');
@@ -53,9 +54,13 @@ export default function App() {
     (async () => {
       try {
         await getDatabase();
-        const [foods, saved] = await Promise.all([searchFoods('', 100), listRecipes()]);
+        const [foods, saved, languageRow] = await Promise.all([
+          searchFoods('', 100), listRecipes(),
+          (async () => { const db = await getDatabase(); return db.getFirstAsync('SELECT value FROM app_meta WHERE key = ?', 'language'); })()
+        ]);
         setFoodRows(foods);
         setRecipes(saved);
+        if (languageRow?.value === 'en') setLanguage('en');
       } catch (e) {
         Alert.alert(t('تعذر فتح قاعدة البيانات', 'Database error'), String(e?.message || e));
       } finally {
@@ -69,6 +74,21 @@ export default function App() {
     try { setFoodRows(await searchFoods(query, 100)); } catch {}
   };
   const refreshRecipes = async () => setRecipes(await listRecipes());
+
+  useEffect(() => {
+    if (tab !== 'calculator') return;
+    let active = true;
+    searchFoods(ingredientQuery, 20).then(rows => { if (active) setIngredientRows(rows); }).catch(() => {});
+    return () => { active = false; };
+  }, [ingredientQuery, tab]);
+
+  const changeLanguage = async (next) => {
+    setLanguage(next);
+    try {
+      const db = await getDatabase();
+      await db.runAsync('INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)', 'language', next);
+    } catch {}
+  };
   const mealResult = useMemo(() => {
     try {
       return calculateRecipe(ingredients.map(x => ({ food: x.food, weightG: Number(x.weightG) || 0 })), yieldWeight || null, servings || null);
@@ -114,10 +134,7 @@ export default function App() {
     { text: t('حذف', 'Delete'), style: 'destructive', onPress: async () => { await deleteRecipe(id); await refreshRecipes(); } }
   ]);
 
-  const searchResults = foodRows.filter(row => {
-    const q = (tab === 'foods' ? foodQuery : ingredientQuery).trim().toLowerCase();
-    return !q || String(row.name || '').toLowerCase().includes(q) || String(row.name_ar || '').includes(q);
-  });
+  const searchResults = tab === 'foods' ? foodRows : ingredientRows;
 
   const Header = ({ title, subtitle }) => (
     <View style={styles.header}>
@@ -126,7 +143,7 @@ export default function App() {
         <Text style={[styles.brand, ar && styles.right]}>NUTRITION PRO</Text>
         <Text style={[styles.subtitle, ar && styles.right]}>{subtitle || t('مرجعك لحساب التغذية', 'Food nutrition calculator')}</Text>
       </View>
-      <Pressable style={styles.langButton} onPress={() => setLanguage(ar ? 'en' : 'ar')}>
+      <Pressable style={styles.langButton} onPress={() => changeLanguage(ar ? 'en' : 'ar')}>
         <Text style={styles.langText}>{ar ? 'EN' : 'عربي'}</Text>
       </Pressable>
     </View>
@@ -271,8 +288,8 @@ export default function App() {
       <Header subtitle={t('إعدادات التطبيق ومصادر البيانات', 'App settings and data sources')} />
       <SectionTitle>{t('اللغة', 'Language')}</SectionTitle>
       <View style={styles.languageRow}>
-        <Pressable onPress={() => setLanguage('ar')} style={[styles.languageChoice, ar && styles.languageActive]}><Text style={[styles.languageText, ar && styles.languageTextActive]}>العربية · RTL</Text></Pressable>
-        <Pressable onPress={() => setLanguage('en')} style={[styles.languageChoice, !ar && styles.languageActive]}><Text style={[styles.languageText, !ar && styles.languageTextActive]}>English · LTR</Text></Pressable>
+        <Pressable onPress={() => changeLanguage('ar')} style={[styles.languageChoice, ar && styles.languageActive]}><Text style={[styles.languageText, ar && styles.languageTextActive]}>العربية · RTL</Text></Pressable>
+        <Pressable onPress={() => changeLanguage('en')} style={[styles.languageChoice, !ar && styles.languageActive]}><Text style={[styles.languageText, !ar && styles.languageTextActive]}>English · LTR</Text></Pressable>
       </View>
       <View style={styles.notice}>
         <Text style={[styles.noticeTitle, ar && styles.right]}>{t('مصدر قاعدة البيانات', 'Food data source')}</Text>
@@ -287,14 +304,14 @@ export default function App() {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { direction: ar ? 'rtl' : 'ltr' }]}>
         {tab === 'home' && renderHome()}
         {tab === 'foods' && renderFoods()}
         {tab === 'calculator' && renderCalculator()}
         {tab === 'recipes' && renderRecipes()}
         {tab === 'settings' && renderSettings()}
       </ScrollView>
-      <View style={styles.bottomNav}>
+      <View style={[styles.bottomNav, { direction: ar ? 'rtl' : 'ltr' }]}>
         {tabs.map(item => (
           <Pressable key={item.id} style={styles.navItem} onPress={() => setTab(item.id)}>
             <Text style={[styles.navGlyph, tab === item.id && styles.navGlyphActive]}>{item.glyph}</Text>
