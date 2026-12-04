@@ -27,6 +27,7 @@ function fmt(value, digits = 1) {
 function foodModel(row) {
   return {
     id: row.id, name: row.name, nameAr: row.name_ar, source: row.source,
+    dataType: row.data_type, preparation: row.preparation, sourceRelease: row.source_release,
     verified: !!row.verified,
     energyKcal: row.energy_kcal, proteinG: row.protein_g, carbsG: row.carbs_g,
     fatG: row.fat_g, fiberG: row.fiber_g
@@ -172,7 +173,7 @@ export default function App() {
       <View style={styles.foodAction}><Text style={styles.foodActionText}>{actionLabel || '+'}</Text></View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.foodName, ar && styles.right]}>{row.name_ar || row.name}</Text>
-        <Text style={[styles.foodMeta, ar && styles.right]}>{row.name_ar ? row.name : t('لكل 100 غرام', 'Per 100 g')} · {row.source || 'USDA'}</Text>
+        <Text style={[styles.foodMeta, ar && styles.right]}>{t('لكل 100 غرام', 'Per 100 g')} · {row.data_type || 'USDA'}{row.preparation ? ' · ' + row.preparation : ''}{row.source_release ? ' · ' + row.source_release : ''}</Text>
         <Text style={[styles.foodMacros, ar && styles.right]}> {fmt(row.energy_kcal)} kcal  ·  P {fmt(row.protein_g)}  ·  C {fmt(row.carbs_g)}  ·  F {fmt(row.fat_g)}  ·  Fi {fmt(row.fiber_g)}</Text>
       </View>
     </Pressable>
