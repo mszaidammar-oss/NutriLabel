@@ -16,7 +16,7 @@ npx expo start
 ```
 
 ## Food database
-The Android workflow downloads official USDA FoodData Central Foundation Foods (October 2026) and FNDDS 2021–2023 (October 2024) JSON archives, then normalizes available energy/protein/carbohydrate/fat/fiber values into `assets/foods.json`.
+The Android workflow downloads official USDA FoodData Central Foundation Foods (October 2026), FNDDS 2021–2023 (October 2024), and SR Legacy (April 2018, historical final release) JSON archives, then normalizes available energy/protein/carbohydrate/fat/fiber values into `assets/foods.json`. Each data type remains identified separately and SR Legacy is marked historical.
 
 Each imported row preserves FDC ID, data type, release, and source. Foundation and FNDDS records remain separate; preparation-specific records are not merged. Missing nutrients remain null, never zero.
 
