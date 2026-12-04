@@ -38,3 +38,11 @@ test('does not calculate per-100g without measured finished yield', () => {
   const result = calculateRecipe([{ food: chicken, weightG: 100 }]);
   assert.equal(result.per100g.energyKcal, null);
 });
+
+test('does not report a complete recipe total when any ingredient nutrient is missing', () => {
+  const incomplete = { id: 'incomplete', energyKcal: 20, proteinG: null, carbsG: 3, fatG: 1, fiberG: null };
+  const result = calculateRecipe([{ food: chicken, weightG: 100 }, { food: incomplete, weightG: 50 }]);
+  assert.equal(result.totals.proteinG, null);
+  assert.equal(result.totals.fiberG, null);
+  assert.equal(result.totals.energyKcal, 175);
+});
