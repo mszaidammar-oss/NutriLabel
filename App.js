@@ -28,6 +28,7 @@ export default function App() {
   const [printHistory, setPrintHistory] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [page, setPage] = useState('home');
+  const [isDraggingElement, setIsDraggingElement] = useState(false);
   const [fileSection, setFileSection] = useState('Cloud file');
   const [fileCategory, setFileCategory] = useState('Label');
   const [fileSearch, setFileSearch] = useState('');
@@ -97,21 +98,20 @@ export default function App() {
         onStartShouldSetPanResponderCapture: () => true,
         onMoveShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponderCapture: () => true,
-        onPanResponderGrant: (event) => {
+        onPanResponderGrant: () => {
           setSelectedElement(key);
           setSelectedFontKey(key);
+          setIsDraggingElement(true);
           dragStart.current = {
             key,
-            x: event.nativeEvent.pageX,
-            y: event.nativeEvent.pageY,
             origin: { ...(positionsRef.current[key] || { x: 0, y: 0 }) }
           };
         },
-        onPanResponderMove: (event) => {
+        onPanResponderMove: (_event, gestureState) => {
           const start = dragStart.current;
           if (!start || start.key !== key || locksRef.current[key]) return;
-          const dx = (event.nativeEvent.pageX - start.x) / 6;
-          const dy = (event.nativeEvent.pageY - start.y) / 6;
+          const dx = gestureState.dx / 6;
+          const dy = gestureState.dy / 6;
           setElementPositions(old => ({
             ...old,
             [key]: {
@@ -120,8 +120,8 @@ export default function App() {
             }
           }));
         },
-        onPanResponderRelease: () => { dragStart.current = null; },
-        onPanResponderTerminate: () => { dragStart.current = null; },
+        onPanResponderRelease: () => { dragStart.current = null; setIsDraggingElement(false); },
+        onPanResponderTerminate: () => { dragStart.current = null; setIsDraggingElement(false); },
         onPanResponderTerminationRequest: () => false,
         onShouldBlockNativeResponder: () => true
       });
@@ -338,7 +338,7 @@ export default function App() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={!isDraggingElement}>
       {page === 'home' && <View>
         <View style={styles.welcomeCard}>
           <Text style={styles.welcomeEyebrow}>مرحباً بك في</Text><Text style={styles.welcomeTitle}>CALORIES GRAM</Text>
