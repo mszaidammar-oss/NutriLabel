@@ -84,43 +84,50 @@ export default function App() {
   const cycleFont = () => setFontFamilies(old=>({...old,[selectedElement]:fontOptions[(fontOptions.findIndex(x=>x.face===(old[selectedElement]||'1'))+1)%fontOptions.length].face}));
 
   const dragStart = useRef(null);
-  const dragHandlers = (key) => PanResponder.create({
-    // PanResponder gives the sticker element its own reliable drag gesture.
-    onStartShouldSetPanResponder: () => true,
-    onStartShouldSetPanResponderCapture: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponderCapture: () => true,
-    onPanResponderGrant: (event) => {
-      setSelectedElement(key);
-      setSelectedFontKey(key);
-      dragStart.current = {
-        key,
-        x: event.nativeEvent.pageX,
-        y: event.nativeEvent.pageY,
-        origin: { ...(elementPositions[key] || { x: 0, y: 0 }) },
-        moved: false
-      };
-    },
-    onPanResponderMove: (event) => {
-      const start = dragStart.current;
-      if (!start || start.key !== key || lockedElements[key]) return;
-      const dx = (event.nativeEvent.pageX - start.x) / 6;
-      const dy = (event.nativeEvent.pageY - start.y) / 6;
-      if (Math.abs(dx) + Math.abs(dy) > 0.25) start.moved = true;
-      if (!start.moved) return;
-      setElementPositions(old => ({
-        ...old,
-        [key]: {
-          x: Math.max(-24, Math.min(24, start.origin.x + dx)),
-          y: Math.max(-18, Math.min(18, start.origin.y + dy))
-        }
-      }));
-    },
-    onPanResponderRelease: () => { dragStart.current = null; },
-    onPanResponderTerminate: () => { dragStart.current = null; },
-    onPanResponderTerminationRequest: () => false,
-    onShouldBlockNativeResponder: () => true
-  }).panHandlers;
+  // Keep the latest values available without rebuilding active responders on every render.
+  const positionsRef = useRef(elementPositions);
+  const locksRef = useRef(lockedElements);
+  positionsRef.current = elementPositions;
+  locksRef.current = lockedElements;
+  const dragResponders = useRef({});
+  const dragHandlers = (key) => {
+    if (!dragResponders.current[key]) {
+      dragResponders.current[key] = PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponderCapture: () => true,
+        onPanResponderGrant: (event) => {
+          setSelectedElement(key);
+          setSelectedFontKey(key);
+          dragStart.current = {
+            key,
+            x: event.nativeEvent.pageX,
+            y: event.nativeEvent.pageY,
+            origin: { ...(positionsRef.current[key] || { x: 0, y: 0 }) }
+          };
+        },
+        onPanResponderMove: (event) => {
+          const start = dragStart.current;
+          if (!start || start.key !== key || locksRef.current[key]) return;
+          const dx = (event.nativeEvent.pageX - start.x) / 6;
+          const dy = (event.nativeEvent.pageY - start.y) / 6;
+          setElementPositions(old => ({
+            ...old,
+            [key]: {
+              x: Math.max(-30, Math.min(30, start.origin.x + dx)),
+              y: Math.max(-22, Math.min(22, start.origin.y + dy))
+            }
+          }));
+        },
+        onPanResponderRelease: () => { dragStart.current = null; },
+        onPanResponderTerminate: () => { dragStart.current = null; },
+        onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => true
+      });
+    }
+    return dragResponders.current[key].panHandlers;
+  };
   const changeFontSize = (delta) => setFontSizes(old => ({...old,[selectedElement]:Math.min(3,Math.max(0.5,Number((old[selectedElement]+delta).toFixed(1))))}));
   const resetFontSize = () => setFontSizes(old => ({...old,[selectedElement]:1}));
 
@@ -379,7 +386,7 @@ export default function App() {
                 ['WEIGHT',data.weight,'g','weight'],['CALORIES',data.calories,'kcal','calories'],['CARB',data.carbs,'g','carbs'],['PROTEIN',data.protein,'g','protein'],['FAT',data.fat,'g','fat'],['FIBER',data.fiber,'g','fiber']
               ].map(([label,value,unit,key])=><Pressable key={key} {...dragHandlers(key)} style={[styles.previewRow,selectedElement===key&&styles.selectedPreview,{transform:[{translateX:(elementPositions[key]?.x||0)*6},{translateY:(elementPositions[key]?.y||0)*6}]}]}><Text style={[styles.previewValue,{fontSize:13*fontSizes[key]}]}>{value||'0'} {unit}</Text><Text style={[styles.previewLabel,{fontSize:13*fontSizes[key]}]}>{label}</Text></Pressable>)}
               </>}
-              {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPressIn={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6}]}]}>
+              {customElements.map(item=><Pressable key={item.id} {...dragHandlers(item.id)} onPressIn={()=>{setSelectedElement(item.id);setSelectedFontKey(item.id);}} hitSlop={12} style={[styles.customCanvasItem,selectedElement===item.id&&styles.selectedPreview,{transform:[{translateX:(elementPositions[item.id]?.x||0)*6},{translateY:(elementPositions[item.id]?.y||0)*6}]}]}>
                 {item.type==='line'?<View style={{width:item.orientation==='v'?2:item.length*3,height:item.orientation==='v'?item.length*3:2,backgroundColor:'#111'}}/>:item.type==='barcode'?<Text style={{fontSize:22,color:'#111'}}>▥▥▥▥▥</Text>:item.type==='qr'?<Text style={{fontSize:30,color:'#111'}}>▦</Text>:<Text style={{fontSize:(item.type==='emoji'?24:16)*(fontSizes[item.id]||1),fontWeight:'700',color:'#111'}}>{item.type==='emoji'?item.emoji:item.text}</Text>}
               </Pressable>)}
             </View>
