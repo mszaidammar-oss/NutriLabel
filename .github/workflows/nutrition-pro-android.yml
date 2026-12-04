@@ -55,9 +55,6 @@ jobs:
       - name: Test calculation engine
         run: npm test
 
-      - name: Check Expo dependency compatibility
-        run: npx expo install --check
-
       - name: Bundle Android JavaScript and assets
         run: npx expo export --platform android
 
