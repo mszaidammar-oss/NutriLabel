@@ -98,3 +98,16 @@ export async function deleteRecipe(id) {
   const db = await getDatabase();
   await db.runAsync('DELETE FROM recipes WHERE id = ?', id);
 }
+
+export async function saveCustomFood(food) {
+  const db = await getDatabase();
+  const id = 'user-' + Date.now();
+  await db.runAsync(
+    `INSERT INTO foods
+     (id, name, name_ar, data_type, energy_kcal, protein_g, carbs_g, fat_g, fiber_g, source, source_release, verified)
+     VALUES (?, ?, ?, 'User', ?, ?, ?, ?, ?, 'User-created', 'Manual entry', 0)`,
+    id, food.name.trim(), food.name.trim(), food.energyKcal, food.proteinG,
+    food.carbsG, food.fatG, food.fiberG
+  );
+  return id;
+}
