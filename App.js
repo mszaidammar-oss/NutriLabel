@@ -193,7 +193,7 @@ export default function App() {
     setShowEditorFields(true); setFileSection('Cloud file'); setPage('editor');
   };
 
-  const ready = useMemo(() => data.name.trim().length > 0, [data.name]);
+  const ready = useMemo(() => data.freeDesign ? customElements.length > 0 : data.name.trim().length > 0, [data.freeDesign, data.name, customElements]);
 
   const scanPaired = async () => {
     setBusy(true);
@@ -411,6 +411,7 @@ export default function App() {
           </View>
           <Pressable style={styles.fieldsToggle} onPress={()=>setShowEditorFields(v=>!v)}><Text style={styles.fieldsToggleText}>{showEditorFields?'إخفاء بيانات الملصق':'تعديل بيانات الملصق والقياس'}</Text></Pressable>
         </View>
+        {showEditorFields&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>إضافة نص حر</Text><TextInput style={styles.input} value={newText} onChangeText={setNewText} placeholder="اكتب النص الذي تريد إضافته للملصق" placeholderTextColor="#888" textAlign="right" multiline/><Pressable style={styles.secondaryButton} onPress={()=>{if(!newText.trim()){Alert.alert('النص فارغ','اكتب النص أولاً.');return;}addCustomElement('text',newText.trim());setNewText('');setShowEditorFields(false);}}><Text style={styles.secondaryText}>＋ إضافة النص إلى الملصق</Text></Pressable></View>}
         {toolMode!==''&&<View style={styles.editorFieldsPanel}><Text style={styles.sectionTitle}>{toolMode==='barcode'?'بيانات الباركود':toolMode==='qr'?'محتوى QR Code':'اختيار رمز'}</Text>
           {toolMode==='icon'?<View style={styles.emojiGrid}>{['★','♥','✓','●','◆','■','♨','♻','🍽','⚖','℃','٪'].map(v=><Pressable key={v} style={styles.emojiButton} onPress={()=>{addCustomElement('text',v);setToolMode('');}}><Text style={styles.emojiText}>{v}</Text></Pressable>)}</View>:<><TextInput style={styles.input} value={toolValue} onChangeText={setToolValue} placeholder="اكتب المحتوى" textAlign="right"/><Pressable style={styles.secondaryButton} onPress={()=>{if(!toolValue.trim()){Alert.alert('محتوى مطلوب','اكتب المحتوى أولاً.');return;}if(toolMode==='barcode'||toolMode==='qr')addCodeElement(toolMode,toolValue);else addCustomElement('text',toolValue);setToolMode('');setToolValue('');}}><Text style={styles.secondaryText}>إضافة إلى الملصق</Text></Pressable></>}
         </View>}
