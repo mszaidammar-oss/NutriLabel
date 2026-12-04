@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: [main]
+    branches: [main, calories-gram-full-editor]
   workflow_dispatch:
 jobs:
   build:
