@@ -4,7 +4,7 @@ import {
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View
 } from 'react-native';
 import { calculateRecipe } from './src/calculator';
-import { deleteRecipe, getDatabase, listRecipes, saveRecipe, searchFoods } from './src/database';
+import { deleteRecipe, getDatabase, listRecipes, saveCustomFood, saveRecipe, searchFoods } from './src/database';
 
 const C = { green: '#087F5B', dark: '#143B2E', text: '#23372E', muted: '#74847B', bg: '#F3F7F4', card: '#FFFFFF', line: '#E3ECE6', pale: '#E7F3EC', orange: '#A85B16' };
 const tabs = [
@@ -48,6 +48,8 @@ export default function App() {
   const [servings, setServings] = useState('');
   const [recipes, setRecipes] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [showCustomFood, setShowCustomFood] = useState(false);
+  const [customFood, setCustomFood] = useState({ name: '', energyKcal: '', proteinG: '', carbsG: '', fatG: '', fiberG: '' });
   const ar = language === 'ar';
   const t = (a, e) => ar ? a : e;
 
@@ -108,6 +110,24 @@ export default function App() {
     setTab('calculator');
   };
   const updateWeight = (id, value) => setIngredients(old => old.map(x => x.food.id === id ? { ...x, weightG: value.replace(/[^0-9.]/g, '') } : x));
+  const saveNewFood = async () => {
+    const name = customFood.name.trim();
+    if (!name) return Alert.alert(t('اكتب اسم الصنف', 'Enter a food name'));
+    const fields = ['energyKcal', 'proteinG', 'carbsG', 'fatG', 'fiberG'];
+    const parsed = {};
+    for (const key of fields) {
+      if (customFood[key] === '') return Alert.alert(t('أكمل جميع القيم الغذائية', 'Complete all nutrient values'));
+      const value = Number(customFood[key]);
+      if (!Number.isFinite(value) || value < 0) return Alert.alert(t('تأكد من القيم المدخلة', 'Check nutrient values'));
+      parsed[key] = value;
+    }
+    await saveCustomFood({ name, ...parsed });
+    setCustomFood({ name: '', energyKcal: '', proteinG: '', carbsG: '', fatG: '', fiberG: '' });
+    setShowCustomFood(false);
+    await refreshFoods(foodQuery);
+    Alert.alert(t('تمت إضافة الصنف', 'Food added'), t('تم حفظه كبيانات أدخلتها بنفسك، وليس كسجل USDA موثق.', 'Saved as your own entry, not a verified USDA record.'));
+  };
+
   const saveCurrentRecipe = async () => {
     if (!recipeName.trim()) return Alert.alert(t('اسم الوجبة مطلوب', 'Recipe name required'));
     if (!ingredients.length) return Alert.alert(t('أضف مكوناً واحداً على الأقل', 'Add at least one ingredient'));
@@ -216,6 +236,28 @@ export default function App() {
       <Header subtitle={t('ابحث في قاعدة البيانات الغذائية', 'Search food composition records')} />
       <SectionTitle hint={t(foodRows.length + ' نتيجة محملة', foodRows.length + ' loaded results')}>{t('قاعدة الأغذية', 'Food database')}</SectionTitle>
       <TextInput value={foodQuery} onChangeText={refreshFoods} placeholder={t('ابحث بالعربية أو الإنجليزية...', 'Search foods...')} placeholderTextColor={C.muted} style={[styles.searchInput, ar && styles.right]} />
+      <Pressable style={styles.secondaryAction} onPress={() => setShowCustomFood(v => !v)}>
+        <Text style={styles.secondaryActionText}>{showCustomFood ? t('إغلاق إضافة صنف', 'Close custom food') : t('+ إضافة صنف غذائي خاص', '+ Add custom food')}</Text>
+      </Pressable>
+      {showCustomFood && (
+        <View style={styles.customFoodPanel}>
+          <Text style={[styles.sectionTitle, ar && styles.right]}>{t('بيانات الصنف لكل 100 غرام', 'Food values per 100 g')}</Text>
+          <TextInput value={customFood.name} onChangeText={v => setCustomFood(x => ({ ...x, name: v }))} placeholder={t('اسم الصنف', 'Food name')} placeholderTextColor={C.muted} style={[styles.searchInput, ar && styles.right]} />
+          {[
+            ['energyKcal', t('السعرات kcal', 'Calories kcal')],
+            ['proteinG', t('البروتين g', 'Protein g')],
+            ['carbsG', t('الكربوهيدرات g', 'Carbs g')],
+            ['fatG', t('الدهون g', 'Fat g')],
+            ['fiberG', t('الألياف g', 'Fiber g')]
+          ].map(([key, label]) => (
+            <View key={key} style={styles.customFoodField}>
+              <Text style={styles.inputLabel}>{label}</Text>
+              <TextInput value={customFood[key]} onChangeText={v => setCustomFood(x => ({ ...x, [key]: v.replace(/[^0-9.]/g, '') }))} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={C.muted} style={styles.smallInput} />
+            </View>
+          ))}
+          <Pressable style={styles.primaryWide} onPress={saveNewFood}><Text style={styles.primaryButtonText}>{t('حفظ الصنف', 'Save food')}</Text></Pressable>
+        </View>
+      )}
       {foodRows.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>{t('قاعدة البيانات لم تُحمّل بعد', 'Food data not installed yet')}</Text>
@@ -364,6 +406,10 @@ const styles = StyleSheet.create({
   emptyTitle: { color: C.dark, fontSize: 14, fontWeight: '900', textAlign: 'center' },
   emptyCopy: { color: C.muted, fontSize: 11, textAlign: 'center', lineHeight: 19, marginTop: 8 },
   foodRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 13, borderRadius: 15, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, marginBottom: 8 },
+  secondaryAction: { borderRadius: 13, borderWidth: 1, borderColor: C.line, backgroundColor: C.pale, padding: 13, alignItems: 'center', marginBottom: 12 },
+  secondaryActionText: { color: C.green, fontSize: 12, fontWeight: '900' },
+  customFoodPanel: { backgroundColor: '#fff', borderRadius: 17, padding: 14, borderWidth: 1, borderColor: C.line, marginBottom: 12 },
+  customFoodField: { marginBottom: 9 },
   foodAction: { width: 34, height: 34, borderRadius: 11, backgroundColor: C.pale, alignItems: 'center', justifyContent: 'center' },
   foodActionText: { color: C.green, fontSize: 21, fontWeight: '900' },
   foodName: { color: C.dark, fontSize: 13, fontWeight: '900' },
